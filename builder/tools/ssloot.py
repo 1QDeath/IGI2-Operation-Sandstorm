@@ -30,15 +30,17 @@ NORTH_LEAVES = [(76.82, 113.6, 0.0), (79.03, 113.6, math.pi)]   # (ss-world 11-1
 ARM_HINT = [(77.85, 115.1), (73.2, 105.8)]                 # (where the line shows: the lobby side of the north doors, outside the west pair)
 REWARD = [('armoury jackhammer', 'WEAPON_ID_JACKHAMMER', 77.95, 107.35, 0.85 + 0.03, 3.141605, 1.449968, 0.2),
           ('armoury medipack 1', 'WEAPON_ID_MEDIPACK', 78.4, 107.86, 0.85 + 0.03, 0.0, 0.0, 1.1),
-          ('armoury medipack 2', 'WEAPON_ID_MEDIPACK', 77.75, 107.86, 0.85 + 0.03, 0.0, 0.0, 1.8)]
+          ('armoury medipack 2', 'WEAPON_ID_MEDIPACK', 77.75, 107.86, 0.85 + 0.03, 0.0, 0.0, 1.8),
+          ('armoury desert eagle', 'WEAPON_ID_DESERTEAGLE', 77.35, 107.55, 0.85 + 0.03, 3.141605, 1.449968, 0.4)]   # (owner 12-09 #5: a pistol; a sidearm swap needs a held E)
 CACHES = [('tool shed rifle rounds', 'WEAPON_ID_AK47', 's1', -1.3, 0.75, 0.9 + 0.03, (3.141605, 1.449968, 1.5708)),
           ('food store medipack', 'WEAPON_ID_MEDIPACK', 's5', -1.15, -1.3, 0.64 + 0.03, (0.0, 0.0, 0.4)),
           ('garage grenades', 'WEAPON_ID_GRENADE', 'g1', 0.17, 4.55, 0.9 + 0.4 + 0.03, (0.0, 0.0, 0.0)),
-          ('camera room mp5sd', 'WEAPON_ID_MP5SD', 'sc', -4.5, -1.8, 3.57 + 0.85 + 0.03, (3.141605, 1.449968, 0.0))]
+          ('garage flashbangs', 'WEAPON_ID_FLASHBANG', 'g1', 0.17, 4.05, 0.9 + 0.4 + 0.03, (0.0, 0.0, 0.0)),   # (owner 12-09 #5)
+          ('camera room type64', 'WEAPON_ID_TYPE64SMG', 'sc', -4.5, -1.8, 3.57 + 0.85 + 0.03, (3.141605, 1.449968, 0.0))]   # (owner 12-09 #5: the only automatic that is silenced on GOG, Patch 2024 AND Patch 1.4; MP5SD is a loud MP5A3 everywhere)
 NOTES = [('duty roster', 'h1', 0.6, 1.95, 0.46 + 0.01, 0.3,
           "DUTY ROSTER, south compound: Sgt. Jabbar, rest hut by the east generator. The armoury key stays with the duty sergeant."),
          ('marked map', 's3', -0.55, -0.85, 0.47 + 0.008, 0.3,    # (rig 11-13: on the desk it lay on the cup 261_17_1 and was never taken; on the radio man's chair seat as the key)
-          "A base plan, the security block ringed in red: 'spare MP5SD issued to the camera room, first floor'."),
+          "A base plan, the security block ringed in red: 'spare silenced Type 64 issued to the camera room, first floor'."),
          ('delivery note', 's5', -0.95, 0.1, 0.64 + 0.01, 1.2,    # (S7 11-15: 1.28 is the double stack at (-1.15, -2.7); under the note is a single pallet, top 0.63: it floated 0.65 m)
           "DELIVERY NOTE: one crate of hand grenades, signed for at the vehicle garage. Not yet collected.")]
 KEY_LINE = "ARMOURY KEY. It opens the south armoury beside the west generator."

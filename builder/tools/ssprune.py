@@ -31,5 +31,7 @@ def apply(out):
         open(p, 'wb').write(mtp.write(m))
     n1 = len(m['VNAM'])
     print('ssprune: %d unused ssw rows dropped, %d left, LOD table %d of %d' % (len(drop), n1, n1 + COMMON, CAP))
+    if n1 + COMMON > CAP and os.environ.get('SS_LODSLOT', '1') == '1':   # (r14: not the final count - ssperf and sslod drop the rows nothing names after this;
+        print('ssprune: %d rows over the cap at this stage: the final check after sslod decides' % (n1 + COMMON - CAP)); return len(drop)   #  the builder asserts the FINAL table, build_sandstorm 'r14 LOD')
     assert n1 + COMMON <= CAP, ('ssprune: LOD table over the engine cap, the level would die at load', n1 + COMMON)
     return len(drop)

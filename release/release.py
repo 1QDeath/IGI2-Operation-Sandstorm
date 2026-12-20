@@ -23,7 +23,7 @@ sys.path.insert(1, HERE)
 import igiqvm
 
 LIVE = r'C:\Users\1qdeath\Games\IGI2\app'
-PRE_PATCH = r'C:\Users\1qdeath\Games\IGI2\app-backup-before-patch'
+PRE_PATCH = r'C:\Users\1qdeath\Games\IGI2\_archive\app-backup-before-patch'
 NOCLIP = r'C:\igi2noclip'
 DESK = os.path.join(os.path.expanduser('~'), 'Desktop', 'IGI2')
 OUT_A = os.path.join(DESK, 'Sandstorm TEST - fly mode')

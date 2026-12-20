@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tools'))
 import ilff
 LIVE = r'C:\Users\1qdeath\Games\IGI2\app'
-PRE = r'C:\Users\1qdeath\Games\IGI2\app-backup-before-patch'
+PRE = r'C:\Users\1qdeath\Games\IGI2\_archive\app-backup-before-patch'
 
 
 def bodies(p):

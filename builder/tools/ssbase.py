@@ -53,6 +53,7 @@ T_ROOF_DROP = 0.45
 GARRISON2 = os.environ.get('SS_GARRISON2', '1') == '1'          # (owner 11-05, 55-56: the soldiers live in the Bulwark, tools/ssgarr.py, not in rooms on the north wall)
 GUNROOM = os.environ.get('SS_GUNROOM', '1') == '1'             # (owner 11-06, 63: the three-stop lift and the gun room, tools/ssgun.py, behind this flag until proven)
 SS_PORTAL_EDGE = os.environ.get('SS_PORTAL_EDGE', '1') == '1'   # (S7 11-17: the sand door drift's lane edges come down to the ground past the revetments; 0 = rc7s25 shape)
+SS_TRACK_EDGE = os.environ.get('SS_TRACK_EDGE', '0') == '1'     # (S7 11-17: the tyre tracks stop at the apron's edge instead of hanging over its drop; 0 = ssb2 shape. Merge fix1123b 12-08: default OFF - f1208_5 (the Sandstorm source of truth) has the ssb2 tracks)
 F1122_W = os.environ.get('SS_F1122_W', '1') == '1'        # (fix1122-world B1/B2/B8: stair-top lamp + cable tray under the shed floor, lift room dado, apron sand piles on the ground; 0 = f1120_1)
 DUNE_RING = os.environ.get('SS_DUNE_RING', '1') == '1'    # (fix1120 W8: one more buried ring of cells round the sand door drift; 0 = ssb3b shape)
 EXPOSED_SEGS = 5                                           # the last tunnel segments stand out of the hill
@@ -1257,6 +1258,8 @@ def tracks(me, ground, dx, dy, z):
                 g = z + 0.05 if X < 9.0 else float(ground(dx + X, dy + Y)) + 0.1      # (review: 5 mm over the apron sand flickered, 1 m steps dip under the ground)
                 pts.append((dx + X, dy + Y, g))
             for (x0, y0, z0), (x1, y1, z1) in zip(pts[:-1], pts[1:]):
+                if SS_TRACK_EDGE and abs(z1 - z0) > 0.3:   # (S7 11-17, propaudit 1674: the apron ends at X ~8.7 over a 1.4-2.3 m drop; the X 8.6 -> 9.6 quad of each
+                    continue                                #  track hung over it, up to 1.6 m in the air. Only those 4 go (look_5: kept steps <= 0.14 m))
                 me.quad('ss_track', (x0, y0 - 0.17, z0), (x1, y1 - 0.17, z1), (x1, y1 + 0.17, z1), (x0, y0 + 0.17, z0), (0, 0, 1), [(0, 0), (1, 0), (1, 0.35), (0, 0.35)])
 
 
@@ -1535,6 +1538,47 @@ def drift(x0, x1, yc, z):
     foot = z - 1.0                                         # (S7 11-15: was z - 0.5: the ground falls away there, one corner hung 0.42 m in the air)
     me.hull('ss_sand', [(x1, yc + o_, foot) for o_ in (-hw, hw)] + [(x0, yc + o_, foot) for o_ in (-hw, hw)] + [(x0, yc + o_, z + 0.75) for o_ in (-hw + 2, hw - 2)] + [(x0 + (x1 - x0) * 0.35, yc + o_, z + 0.42) for o_ in (-hw + 3, hw - 3)], uv=0.12, solid=False)
     me.box(None, x0 - 0.2, yc - 0.1, z - 1.0, x0, yc + 0.1, z - 0.8)
+    return me
+
+
+def drift_east(xf0, xf1, x1, yc, rail_top, ground, core=3.3, side=3.0, cover=0.12, skin=0.06, under=0.35, fade=1.5):
+    """(N3 11-17, ss-ending) sand drifted over the rails at the EAST end, where the dune rises over the line: without it the ballast goes under
+    the sand first and ~10 m of bare sleepers and rail heads taper into the sand at the terrain's 3 % grade (editor S7_1817). A terrain-following
+    mound (ground(x, y) = terrain z, m): over the track (|y - yc| <= core) max(ground + skin, rail_top + cover); a lee face from xf0 (buried)
+    to xf1 (full) where the rails go in; it fades into the dune from x1 - fade to x1 and to the sides over `side` m. Its borders lie `under` m
+    below the terrain, so every seam with the terrain is a crossing at >= ~10 degrees, never a long sliver. Seen only. World m -> Mesh"""
+    xs = sorted(set([round(v, 3) for v in np.arange(xf0 - 1.0, xf1 + 1.01, 0.5)] + [round(v, 3) for v in np.arange(xf1 + 1.0, x1 - fade, 1.0)] +
+                    [round(v, 3) for v in np.arange(x1 - fade - 0.5, x1 + 0.01, 0.5)]))
+    ys = list(np.arange(-(core + side + 0.5), core + side + 0.51, 0.5))
+    sm = lambda t: (lambda c: c * c * (3 - 2 * c))(min(1.0, max(0.0, t)))
+    me = Mesh(((xs[0] + xs[-1]) / 2, yc, rail_top), ['ss_sand'])
+    P = np.zeros((len(xs), len(ys), 3))
+    for i, x in enumerate(xs):
+        wx = sm((x - xf0) / (xf1 - xf0)) * (1.0 - sm((x - (x1 - fade)) / fade))
+        for j, dy in enumerate(ys):
+            g = ground(x, yc + dy)
+            b = max(skin, rail_top + cover - g)                # over the terrain at the track
+            h = -under + (b + under) * wx                      # the lee face and the east fade
+            h = h + (-under - h) * sm((abs(dy) - core) / side)  # the sides
+            P[i, j] = (x, yc + dy, g + h)
+    N = np.zeros_like(P)                                       # smooth normals (the sun lights it by them)
+    gx, gy = np.gradient(P[:, :, 2], np.array(xs), np.array(ys))
+    N[:, :, 0], N[:, :, 1], N[:, :, 2] = -gx, -gy, 1.0
+    N /= np.linalg.norm(N, axis=2, keepdims=True)
+    nj = len(ys)
+    T = []
+    for i in range(len(xs) - 1):
+        for j in range(nj - 1):
+            a, b_, c, d = i * nj + j, (i + 1) * nj + j, (i + 1) * nj + j + 1, i * nj + j + 1
+            T += [(a, b_, c), (a, c, d)]
+    T = np.array(T)
+    Pf = (P.reshape(-1, 3) - me.o) * M
+    Nf = N.reshape(-1, 3)
+    T = SL._orient(Pf, T, Nf, Nf[T].mean(1))
+    U = (P.reshape(-1, 3)[:, :2] - me.o[:2]) * 0.12           # (the west drift's sand scale)
+    me.g['ss_sand'].append((Pf, T, Nf, U))
+    me.box(None, xs[0], yc - 0.1, rail_top - 1.4, xs[0] + 0.2, yc + 0.1, rail_top - 1.2)   # (a model needs a collision piece: buried)
+    me.grid = P                                                # (for the offline check)
     return me
 
 

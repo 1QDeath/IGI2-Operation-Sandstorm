@@ -1465,7 +1465,7 @@ def pickups():
     """(name, weapon id, x, y, z, alpha, beta, gamma): every gun in a rack or on a bench, every medipack on a table or in a cupboard"""
     f = F_ARM
     P = []
-    for y, wid, xs in ((106.3, 'AK47', (-0.3, 0.0, 0.3)), (107.45, 'AK47', (-0.15, 0.15)), (108.6, 'UZI', (-0.3, 0.0, 0.3)), (109.75, 'SPAS12', (-0.15, 0.15))):
+    for y, wid, xs in ((106.3, 'AK47', (-0.3, 0.0, 0.3)), (107.45, 'AUG', (-0.15, 0.15)), (108.6, 'MAC10', (-0.3, 0.0, 0.3)), (109.75, 'HK104', (-0.15, 0.15))):   # (owner 12-09 #5: a mix, not 5 AKs)
         for q in rack_guns(80.63, y, f + RACK_Z, E, 'WEAPON_ID_' + wid, xs):
             P.append(('armoury ' + wid.lower(),) + q)
     P.append(('armoury bench rifle', 'WEAPON_ID_AK47', 78.0, 107.65, f + 0.85 + 0.03, 3.141605, 1.449968, 0.2))
@@ -1474,14 +1474,14 @@ def pickups():
     P.append(('clinic medipack 1', 'WEAPON_ID_MEDIPACK', 136.2, 245.0, F_MED + 0.85 + 0.03, 0.0, 0.0, 1.2))
     P.append(('clinic medipack 2', 'WEAPON_ID_MEDIPACK', 135.8, 245.02, F_MED + 0.85 + 0.03, 0.0, 0.0, 1.9))
     qx, qy, qz, _ = W('ps', 1.5, 3.3, F0 + 0.85 + 0.03)
-    P.append(('quartermaster rifle', 'WEAPON_ID_AK47', qx, qy, qz, 3.141605, 1.449968, 0.2))
+    P.append(('quartermaster rifle', 'WEAPON_ID_G11', qx, qy, qz, 3.141605, 1.449968, 0.2))   # (owner 12-09 #5: an old gun)
     qx, qy, qz, _ = W('s4', 1.3, -1.45, FS + 0.85 + 0.03)
-    P.append(('rest hut uzi', 'WEAPON_ID_UZI', qx, qy, qz, 3.141605, 1.449968, 1.2))
+    P.append(('rest hut pistol', 'WEAPON_ID_MAKAROV', qx, qy, qz, 3.141605, 1.449968, 1.2))   # (owner 12-09 #5: a pistol)
     rx, ry, rz, ryaw = W('sc', 4.8, 1.8, F0 + RACK_Z, E)
     for q in rack_guns(rx, ry, rz, ryaw, 'WEAPON_ID_AK47', (-0.15, 0.15)):
         P.append(('guard room ak47',) + q)
     fb = F_BASE
-    for x, wid in ((224.0, 'G36'), (226.0, 'AK47'), (228.0, 'SPAS12'), (230.0, 'DRAGUNOV')):
+    for x, wid in ((224.0, 'G36'), (226.0, 'PSG1SD'), (228.0, 'JACKHAMMER'), (230.0, 'DRAGUNOV')):   # (owner 12-09 #5: a silenced rifle late in the mission)
         for q in rack_guns(x, 199.2, fb + RACK_Z, PI, 'WEAPON_ID_' + wid, (-0.2, 0.2)):
             P.append(('garrison armoury ' + wid.lower(),) + q)
     return P

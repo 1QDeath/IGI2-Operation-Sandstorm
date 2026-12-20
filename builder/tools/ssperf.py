@@ -152,7 +152,7 @@ def lods(out, log=print):
         for lod in (2, 3, 4, 5):
             m['VNAM'].append(vn[:-2] + '_%d' % lod); m['INST'].append([m['MODS'].index('%s_l%d' % (mid, lod)), list(g_)])
     n = len(m['VNAM'])
-    assert n + COMMON <= CAP, ('ssperf: LOD table over the cap', n + COMMON)
+    assert n + COMMON <= CAP or os.environ.get('SS_LODSLOT', '1') == '1', ('ssperf: LOD table over the cap', n + COMMON)
     # lod.qvm: the men switch at LOD_D
     ver, st = igiqvm.decompile(open(plod, 'rb').read())
     want = {vn.lower() for vn, _, _ in men}
@@ -264,7 +264,7 @@ def cut(out, log=print):
     return n
 
 
-BUSH_CUT = 300.0                                 # m: the MP map's own bushes stop at 150; lodfix had raised every Forest to 900
+BUSH_CUT = 150.0 if os.environ.get('SSPERF_BUSH300') != '1' else 300.0   # m: the MP map's own bushes stop at 150 (owner 12-09 r13 #1 FPS: back to the stock 150, was 300); lodfix had raised every Forest to 900
 
 
 def veg(out, log=print):
@@ -291,9 +291,15 @@ def veg(out, log=print):
 # 1 % low x2.3). A lod.qvm cut-off hides the DRAWING only, collision stays (proven: full walk through the base with them at 1 m, ub1_n2).
 # So each big underground shell keeps its Static task (men stand on it, bullets hit it) on a twin VNAM 'c<model>' cut off at 1 m, and a
 # drawn copy (same model, place, light) sits in a ConditionalContainer that is on while Jones is in or above that part, or in any cutscene.
+# (owner 12-09 #7 'after Objective 3, going down to Objective 4 / the gate, FPS drops to ~60': the old box (x 120-320, y 160-300, z -90..60)
+#  took in the airfield SURFACE, so the walk from the server room to Kral's laptop drew all seven shells through the ground and woke 70 men.
+#  Now: below the surface only (z -90..-10; the airfield is at about -7.3, the laptop floor -6.3) + the shed, the way down (hatch 166.5-170.1,
+#  236.9-238.7: 14 x 14 m, z -10..0). SSPERF_SURFACE=1 = the old box.)
+SURFACE_BOX = os.environ.get('SSPERF_SURFACE') == '1'
+UNDER_BOXES = [(220.0, 230.0, -15.0, 200.0, 140.0, 150.0)] if SURFACE_BOX else [(220.0, 230.0, -50.0, 200.0, 140.0, 80.0), (168.0, 238.5, -5.0, 14.0, 14.0, 10.0)]
 GROUPS = [
     ('base', ['ss_hall_1', 'ss_bulw_1', 'ss_gunr_1', 'ss_bigm_1', 'ss_gant_1', 'ss_shaft_1', 'ss_wayd_1'],
-     [(220.0, 230.0, -15.0, 200.0, 140.0, 150.0)]),                                  # (the whole airfield above the base and every way down)
+     UNDER_BOXES),
 ]
 # (11-13 tour perf_w2: the sewer group is OUT - a drawn copy made at run time does not take its .olm lightmap even with the file
 #  copied for its id: the sewer water showed bright green, the sewer rooms +9 brightness. Its shells did not cost frames either.
@@ -386,7 +392,7 @@ def under(out, log=print):
                       igiqvm.Str(' || '.join(conds)), igiqvm.Str(''), igiqvm.Str('')] + twins
         logic.args.append(cc)
     prune(m, out, CAP - COMMON - n_vnam0, log, extra=igiqvm.stmts_to_qsc(st).encode('latin1'))   # (LOD rule: a new row replaces one; files are written last)
-    assert len(m['VNAM']) + COMMON <= CAP, ('ssperf: under: LOD table over the cap', len(m['VNAM']) + COMMON)
+    assert len(m['VNAM']) + COMMON <= CAP or os.environ.get('SS_LODSLOT', '1') == '1', ('ssperf: under: LOD table over the cap', len(m['VNAM']) + COMMON)   # (r14: with sslod on the FINAL table is asserted by the builder after it)
     for path, blob in ((pq, igiqvm.compile_stmts(st, ver)), (pm, mtp.write(m)), (plod, igiqvm.compile_stmts(lst, lver)), (lmp, ilff.write(lf, lch, lh[1] or 4))):
         open(path + '.perf.tmp', 'wb').write(blob); os.replace(path + '.perf.tmp', path)
     q = os.path.join(out, 'objects.qsc')
@@ -401,7 +407,8 @@ def under(out, log=print):
 # cutscene). Their condition gets '&& (wake || any cutscene)': wake = an EditVariable latch that goes to 1 once Jones enters the airfield /
 # base zone or the tunnel zone, either base alarm sounds, or the base-alert variable rises. Once awake they stay awake (a latch), so no man
 # is ever re-created after Jones met him. Cutscenes keep them live (the intro films the live posts).
-SLEEP_ZONES = {'base': (220.0, 230.0, -15.0, 220.0, 160.0, 150.0),          # (x 110-330, y 150-310, all depths: the airfield and every way down)
+SLEEP_ZONES = {'base': [(220.0, 230.0, -15.0, 220.0, 160.0, 150.0)] if SURFACE_BOX else   # (old: x 110-330, y 150-310, all depths: the airfield too)
+                       [(220.0, 230.0, -50.0, 220.0, 160.0, 80.0), (168.0, 238.5, -5.0, 14.0, 14.0, 10.0)],   # (owner 12-09 #7: below the surface + the shed)
                'tunnel': (265.0, 115.0, -5.0, 150.0, 140.0, 120.0),        # (x 190-340, y 45-185: the truck tunnel and its mouth)
                'north': (115.0, 245.0, 0.0, 300.0, 250.0, 160.0)}          # (x -35-265, y 120-370: 60 m + spread south of every sleeping north squad - ss-garrison's event radii)
 NEVER = ('truck troops', 'gun room crew')     # (ss-garrison 11-13: climb-out timing / the scripted M2HB fight - never asleep)
@@ -475,18 +482,21 @@ def sleep(out, log=print):
     top = next((int(lit(t.args[0])) for t, d, p in tasks(st) if lit(t.args[1]) == 'EditVariable' and str(lit(t.args[2])) == 'Alarm on'), None)
     wake = {'base': ['EditVariable_%d.nValue > 0' % alert] if alert else [], 'tunnel': ['EditVariable_%d.nValue > 0' % alert] if alert else [],
             'north': ['EditVariable_%d.nValue == 1' % top] if top else []}
-    for k, (x, y, z, fx, fy, fz) in SLEEP_ZONES.items():
+    for k, boxes in SLEEP_ZONES.items():
         if k == 'north' and not north:
             continue
-        a = copy.deepcopy(aa_t); zid[k] = next(free)
-        a.args[0] = igiqvm.Int(zid[k]); a.args[2] = igiqvm.Str('SS perf sleep zone %s' % k)
-        for j, v in zip((3, 4, 5, 9, 10, 11), (x, y, z, fx, fy, fz)):
-            v *= 4096.0; a.args[j] = igiqvm.Neg(Flt(-v)) if v < 0 else Flt(v)
-        a.args[12] = igiqvm.Str('CRITERIA_HUMAN0')
-        logic.args.append(a)
+        boxes = [boxes] if isinstance(boxes, tuple) else boxes      # (owner 12-09 #7: a zone may be several boxes, OR'd)
+        zid[k] = []
+        for bi, (x, y, z, fx, fy, fz) in enumerate(boxes):
+            a = copy.deepcopy(aa_t); zid[k].append(next(free))
+            a.args[0] = igiqvm.Int(zid[k][-1]); a.args[2] = igiqvm.Str('SS perf sleep zone %s' % k + (' %d' % (bi + 1) if bi else ''))
+            for j, v in zip((3, 4, 5, 9, 10, 11), (x, y, z, fx, fy, fz)):
+                v *= 4096.0; a.args[j] = igiqvm.Neg(Flt(-v)) if v < 0 else Flt(v)
+            a.args[12] = igiqvm.Str('CRITERIA_HUMAN0')
+            logic.args.append(a)
         e = copy.deepcopy(ev_t); wid[k] = next(free)
         e.args[:] = [igiqvm.Int(wid[k]), igiqvm.Str('EditVariable'), igiqvm.Str('SS perf: the %s men awake' % k), Flt(0.0), Flt(0.0), Flt(0.0),
-                     igiqvm.Int(0), igiqvm.Str('EditVariable_%d.nValue == 0 && (%s)' % (wid[k], ' || '.join(['AreaActivate_%d.nActive' % zid[k]] + wake[k]))), igiqvm.Str('')]
+                     igiqvm.Int(0), igiqvm.Str('EditVariable_%d.nValue == 0 && (%s)' % (wid[k], ' || '.join(['AreaActivate_%d.nActive' % z_ for z_ in zid[k]] + wake[k]))), igiqvm.Str('')]
         logic.args.append(e)
     live = ' || '.join('CutScene_%d.isRun' % c for c in cuts)
     # (ss-garrison check 4: the intro wakes them all on frame 1; when it ends they leave in steps of 1-4 s, not in one tick)

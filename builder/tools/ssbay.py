@@ -610,6 +610,8 @@ def scientists(G):
     run = [alarmai.C('AIAction_RunToNode', node, 1)]
     calm_var = G['_UA']
     pri = [Call('AIFunction_SetEventPriority', [Ident('AIEVENT_' + e)]) for e in ('DEAD', 'DELETE') + FLEE]
+    if os.environ.get('SS_SCIFACE', '1') == '1':           # (owner r13 #3: they hear shots near them; review: the builder's hearing loop ran before this rewrite)
+        pri.append(Call('AIFunction_SetHearingRangeFactor', [__import__('igiqvm').Flt(1.0)]))
     flee_if = alarmai.OR(*[alarmai.EQ(ev, 'AIEVENT_' + e) for e in FLEE])
     area = nid()
     tx, ty, tz = tgt['pos']
@@ -638,8 +640,11 @@ def scientists(G):
         # (S17 11-15, ss-life request: the cage gate is a CLOSED door for the AI graph now, so after the console RunToNode(<alarm button>) has no path
         #  out of the cage either: they cower inside it; the alarm comes from the witness clock / the hall men. Was: If(at the button || gate shut, cower, run))
         flee = cower
+        if os.environ.get('SS_SCIFACE', '1') == '1':       # (owner 12-09 r13 #3: shot near / hit / seen = he turns to the shooter (the originals' LookAtEvent(4, 1)), then cowers)
+            aim = alarmai._in(ev, *['AIEVENT_' + e for e in ('ENEMYDETECTION', 'ENEMYDETECTION_NO_LOF', 'GUNSHOT', 'GUNSHOTMISS', 'VISUAL_GUNSHOT', 'BULLETIMPACT', 'TAKINGDAMAGE')])
+            flee = [alarmai.If(aim, [alarmai.C('AIAction_LookAtEvent', 3, 1)])] + cower   # (review r13: only on an event with a position - no look loop)
         sc = alarmai.compile_ai([alarmai.If(alarmai.EQ(ev, 'AIEVENT_CREATE'), pri + [alarmai.C('AIFunction_DefaultHandler')],
-                                            [alarmai.If(flee_if, flee,
+                                            [alarmai.If(alarmai.OR(flee_if, alarmai.EQ(ev, 'AIEVENT_DONELOOKING')), flee,
                                                         [alarmai.If(alarmai.EQ(ev, 'AIEVENT_IDLE'),
                                                                     [alarmai.If(alarmai.EQ(calm_var, 1), flee, calm)],
                                                                     [alarmai.C('AIFunction_DefaultHandler')])])])], ver)

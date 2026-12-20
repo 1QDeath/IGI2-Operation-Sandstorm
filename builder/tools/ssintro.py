@@ -80,6 +80,20 @@ SAT_GRADE = (0.90, 0.81, 0.73)                 # satintro GRADES['sepia'] x dim 
 #  no task id shifts. SS_FIX1123B_NOFALL=0 = the fall as in f1123b_2 (needs the satellite pass: SS_FIX1123_SAT=1)
 FIX1123B_NOFALL = os.environ.get('SS_FIX1123B_NOFALL', '1') == '1' and FIX1123_SAT
 FIX1123B_SAT3 = os.environ.get('SS_FIX1123B_SAT3', '1') == '1' and FIX1123B_NOFALL   # (fix1123b I2: generator 1, generator 2, sewer entrance, each zoomed in and out)
+# (r13cut #6 + #8, owner 12-09) the satellite pass re-cut on Anya's words; SS_R13CUT=0 = the equal steps of f1209_3
+R13CUT = os.environ.get('SS_R13CUT', '1') == '1' and FIX1123B_SAT3
+R13_VO = 1.05                                  # s from the pass's first frame to ss_ia3 (was 0.65: generator 1 now has 0.7 s on screen before 'Cut')
+R13_WORDS = (0.66, 2.26, 4.40)                 # s into ss_ia3 (faster-whisper, the build's 7.13 s clip): 'in the south compound', 'opens (the sewer)', 'hack (their server)'
+R13_SEWER_LAG = 0.0                            # (spare: + s to hold generator 2 longer)
+R13_IN_AT = 5.725                              # s into ss_ia3: the inside camera's first frame ('and find out what Hadi died for' 5.18-6.72)
+R13_HOLD_AT = 7.30                             # s into ss_ia3: the satellite hold (the clip ends 7.13)
+# the admin roof-mast camera 'SS feed camera admin' (74.51, 207.29, 16.15, heading 0.69): eye 1.1 m in front of it, the building's entrance from its east
+# side, the operator pans and zooms onto the entrance (r13cut renders i6_P1_adminmast_wide / _zoom_entrance)
+R13_OUT = ((73.81, 208.14, 16.1), (49.0, 233.0, 10.0), (42.0, 229.0, 9.3), 0.42)
+# the server room's one camera 'SS feed camera server desk' (plate 48.45, 240.40, 7.92, heading -1.93): eye 1.0 m in front of its plate (sscams.hide_in_feeds
+# takes the camera out while this feed is on screen), on the computer and keyboard, zoom 0.95 -> 0.55 (renders i6_in_a / i6_in_b)
+R13_DRONE = ((80.0, 212.0, 38.0), (74.0, 218.0, 35.0), (42.0, 229.0, 9.3))   # (drone start, end, look-at = the entrance: the building's right side, above the palms)
+R13_INSIDE = ((49.39, 240.05, 7.70), (48.68, 238.28, 6.30), 0.55)
 
 
 def U(p):
@@ -276,7 +290,52 @@ def keys(G):
         ter = G['TERR']
         S['sat0'] = t
         sk_ = []
-        if FIX1123B_SAT3:                           # (fix1123b I2, owner 11-24: zoom IN and back OUT on each target in turn: generator 1 (TBA 150, the east
+        S['vo_at'] = 0.35 + 0.3                     # (ss_ia3 starts this long after the pass's first frame)
+        if FIX1123B_SAT3 and R13CUT:                # (r13cut #6 + #8, owner 12-09 play-test 2: the steps were equal (s3 + 1.8) / 3 = 2.98 s, so the pictures fell 1-3 s behind
+            #  her words and the server was never shown. Now every step starts on its words (R13_WORDS, measured on the build's ss_ia3.wav):
+            #  generator 1 on 'Cut the power', generator 2 on 'in the south compound', the sewer hut on 'that opens the sewer', and on 'hack their server' the
+            #  admin roof-mast camera on the building's entrance, then the server room's own camera on the computer and keyboard, then a satellite hold
+            #  over the admin building for her last line. Each step's first frame is in S['sat'] (static + zoom cues, fix1123b I2 appends them all)
+            S['vo_at'] = R13_VO
+            v0 = t + R13_VO
+            w1, w2, w3 = R13_WORDS
+            sat_ = lambda tg_: (lambda gz_: ((float(tg_[0]), float(tg_[1]), gz_ + SAT_H * M), (float(tg_[0]), float(tg_[1]) + 0.01 * M, gz_)))(float(ter.height(tg_[0], tg_[1])))
+            end_ = lambda: t + sum(k2_['dur'] for k2_ in sk_)
+            gens_ = (152, 150) if os.environ.get('SS_MAP13', '1') == '1' else (150, 152)   # (generator 1 = the map's 1: the west one with SS_MAP13)
+            for k_, (tid_, f1_, until_) in enumerate(((gens_[0], 0.24, v0 + w1 - 0.30), (gens_[1], 0.24, v0 + w2 - 0.30 + R13_SEWER_LAG), (3927, 0.26, v0 + w3 - 0.125))):
+                p_, l_ = sat_(G['P'](tid_))
+                S['sat'].append(round(end_(), 2))
+                b_ = 0.35 if k_ == 0 else 0.3
+                sk_.append(atmos.static_burst(p_, l_, b_, 0.62, (0.55, 0.5, 0.4), shake=0.01))
+                d_ = until_ - end_()
+                assert d_ > 0.8, ('r13cut: satellite step %d only %.2f s' % (k_, d_))
+                sk_ += [CS.key(p_, l_, 0.55 * d_, True, fov=0.62, filt=CS.BAND, color=SAT_GRADE, noise=0.0),     # zoom in
+                        CS.key(p_, l_, 0.45 * d_, True, fov=f1_, filt=CS.BAND, color=SAT_GRADE, noise=0.0),      # and back out
+                        CS.key(p_, l_, 0.0, False, fov=0.62, filt=CS.BAND, color=SAT_GRADE, noise=0.0)]
+            S['sat'].append(round(end_(), 2))       # 'hack their server': the admin roof-mast camera (SS feed camera admin, eye 1.1 m in front of it) on the entrance
+            if os.environ.get('SS_R13DRONE', '1') == '1':   # (rig f1209_4 intro: from the roof mast the palms in front filled the frame (the offline render draws no forests):
+                import recon as _rc                          #  a recon drone 26-30 m up along the building's east (right) side, over the palm crowns, onto the entrance)
+                _d = v0 + R13_IN_AT - end_()
+                sk_.append(atmos.static_burst(U(R13_DRONE[0]), U(R13_DRONE[2]), 0.125, 0.6, (0.0, 0.0, 0.0), shake=0.01))
+                sk_ += [CS.key(U(R13_DRONE[0]), U(R13_DRONE[2]), _d - 0.125, True, fov=0.6, shake=0.0008, **_rc.FEED),
+                        CS.key(U(R13_DRONE[1]), U(R13_DRONE[2]), 0.0, False, fov=0.42, shake=0.0008, **_rc.FEED)]
+            else:
+                sk_ += atmos.cctv_keys(U(R13_OUT[0]), U(R13_OUT[1]), v0 + R13_IN_AT - 0.125 - end_() - 0.125, tint=TINT, fov=0.8, burst_out=False, pan_to=U(R13_OUT[2]), zoom_to=R13_OUT[3])
+            S['sat'].append(round(end_(), 2))       # '... what Hadi died for': the server room's one camera (SS feed camera server desk) on the computer and keyboard
+            sk_ += [dict(k2_, indoor=True) for k2_ in atmos.cctv_keys(U(R13_INSIDE[0]), U(R13_INSIDE[1]), v0 + R13_HOLD_AT - 0.125 - end_(), tint=TINT, fov=0.95,
+                                                                     burst_out=False, zoom_to=R13_INSIDE[2])]
+            p_, l_ = sat_(G['ADMIN'])               # the hold for 'The sandstorm is your only cover': over the admin building (a slow creep; the hold below extends it)
+            S['sat'].append(round(end_(), 2))
+            sk_.append(atmos.static_burst(p_, l_, 0.3, 0.62, (0.55, 0.5, 0.4), shake=0.01))
+            sk_ += [CS.key(p_, l_, 0.4, True, fov=0.62, filt=CS.BAND, color=SAT_GRADE, noise=0.0),
+                    CS.key(p_, l_, 0.0, False, fov=0.56, filt=CS.BAND, color=SAT_GRADE, noise=0.0)]
+            S['sat_extra'] = len(sk_) - 6
+            _tt = []
+            _a = t
+            for k2_ in sk_:
+                _tt.append(round(_a, 2)); _a += k2_['dur']
+            print('r13cut: satellite / feed keys at %s, step starts %s, ss_ia3 at %.2f' % (_tt, S['sat'], v0))
+        elif FIX1123B_SAT3:                         # (fix1123b I2, owner 11-24: zoom IN and back OUT on each target in turn: generator 1 (TBA 150, the east
             #  house), generator 2 (TBA 152, the yard), the sewer entrance (hut door 3927, the shaft Jones takes), same satellite look; burst between steps)
             st_ = (s3_ + 1.8) / 3.0
             for k_, (tid_, f0_, f1_) in enumerate(((150, 0.62, 0.24), (152, 0.62, 0.24), (3927, 0.62, 0.26))):
@@ -299,7 +358,7 @@ def keys(G):
             sk_ += [CS.key(p_, l_, sec_, True, fov=f0_, filt=CS.BAND, color=SAT_GRADE, noise=0.0),
                     CS.key(p_, l_, 0.0, False, fov=f1_, filt=CS.BAND, color=SAT_GRADE, noise=0.0)]
         ks += sk_
-        caps += [(round(t + 0.35 + 0.3, 2), 'SS_CF_1', IA3_, d3_, s3_ + 0.3)]
+        caps += [(round(t + S['vo_at'], 2), 'SS_CF_1', IA3_, d3_, s3_ + 0.3)]
         t += sum(k_['dur'] for k_ in sk_)
         print('fix1123 S1: satellite pass %.1f-%.1f s (generators %s, server building %s), %.0f m up' % (S['sat0'], t, [round(c_ / M, 1) for c_ in G['SOUTH'][:2]], [round(c_ / M, 1) for c_ in G['ADMIN'][:2]], SAT_H))
     # ==== end fix1123-story S1
@@ -318,7 +377,7 @@ def keys(G):
     d3, s3 = vo('ss_ia3', IA3, 'Anya')
     d4, s4 = vo('ss_ia4', 'ANYA: The sandstorm is your only cover. Good luck, Jones.', 'Anya')
     if S['sat'] and FIX1123B_NOFALL:                # (fix1123b I1: her last line over the server building's satellite view, held, then play)
-        _ia3_end = S['sat0'] + 0.35 + 0.3 + s3 + 0.3
+        _ia3_end = S['sat0'] + S.get('vo_at', 0.35 + 0.3) + s3 + 0.3
         _c2 = max(_ia3_end + 0.4, t - 0.5)
         _hold = _c2 + s4 + 1.2 - t
         if _hold > 0:
@@ -327,6 +386,7 @@ def keys(G):
             ks.append(dict(_lk, dur=0.0))
             S['nofall_burn'] -= 1
             t += _hold
+        assert S['nofall_burn'] >= 0, ('r13cut: more satellite / feed keys than burned fall ids: task ids would shift', S['nofall_burn'])
         caps += [(round(_c2, 2), 'SS_CF_2', 'ANYA: The sandstorm is your only cover. Good luck, Jones.', d4, s4 + 0.3)]
         print('fix1123b I1: no fall over the ridge; the satellite view held %.1f s, "only cover" at %.1f s, intro ends at %.1f s' % (max(_hold, 0.0), _c2, t))
     elif S['sat']:                                  # (fix1123 S1: ss_ia3 played over the satellite pass; the fall keeps 'only cover')

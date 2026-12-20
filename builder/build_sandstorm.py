@@ -77,6 +77,16 @@ added = m.import_decls(L1)
 
 # doors: the MP map opens/locks them per multiplayer objective -> single-player rules
 COVERAI = os.environ.get('SS_COVERAI', '0') == '1'       # (N8 ss-life 11-15: squads that have Jones fight from where they are (HoldArea) instead of being re-sent into his cell; A/B take first)
+LIFTG = os.environ.get('SS_LIFTG', '0') == '1'           # (off-node men, ss-life 11-17: graph 7's box began at x 164, the top lift landing (x 159-161) where the two lift
+                                                          #  sentries 1211 / 1213 stand fell outside it: 9.2 / 7.6 m to the nearest node (islands, ssb3), alerted they walk straight at the cab corner. Box x0 158 = 11 landing
+                                                          #  nodes (navcache 11-14), guards 0.9 / 1.4 m off a node, none in the cab. Default OFF until orch-2's word (no build yet))
+TRKARR = os.environ.get('SS_TRKARR', '0') == '1'         # (N6 ss-life 11-17: the tailgate men and the riders swap on a TIMER (planned arrival + 1 s) at spots behind the PLANNED stop;
+                                                          #  a hit halts the truck short of it (halt_guides), so in the hit shot two men popped up beside Jones's body with no truck there
+                                                          #  (REVIEW_intro_mid_rc7s24 #11, 90.30 s). Flag: they swap only once the truck is at its last node, as the driver already does.
+                                                          #  Condition strings only: no task id, no rng draw. Default OFF until orch-2's word (no build yet))
+DEADHOLD = os.environ.get('SS_DEADHOLD', '0') == '1'     # (N15 ss-life 11-17: after Jones dies the hunt kept sending squads to the two nodes of the zone that holds his body every
+                                                          #  14 s: men walked to and fro across it under the death camera (ss_full2 9:20). Flag: every hunting squad holds its area
+                                                          #  once he is dead (alarmai dead_hold). No task id, no rng draw; HumanPlayer_0.isDead read in a squad script is new: A/B take first)
 RQ7 = os.environ.get('SS_RQ7', '1') == '1'               # (RQ7 / N9 ss-life 11-16: the engine KILLS a man ordered to a node he cannot path to (humanai.c 10963-10972, 0.4 + 1.0 = the logged 1.4).
 LOBBY_G = 13                                              #  ssloot.cut_graph split graph 1 into islands (lobby 21 + armoury 13 nodes) after the hunt was built on it. Now: the armoury leaves are
                                                           #  closed at navgen (no door nodes, no links), the large-house lobby gets its own AIGraph LOBBY_G (the armoury's nodes left out),
@@ -370,6 +380,10 @@ for _k, _bm in enumerate(SB.bed_meshes(358.0, 568.0, _bedy, RAIL_Z - 0.12)):
 _dr1 = SB.drift(362.0, 381.0, _bedy, RAIL_Z)
 _VLIB.add('ss_drift_1', lambda: _dr1.model(), _dr1.slots, lod_like='406_68_1')
 m.add_child(HALL, T(nid(), 'EditRigidObj', 'SS sand over the line', *V.U(_dr1.o), 0.0, 0.0, 0.0, 'ss_drift_1', 5, False, False))
+if os.environ.get('SS_RAIL_EAST', '0') == '1':             # (N3 11-17 ss-ending, default OFF = installed: east of x ~533 the ballast is under the dune before the
+    _dr2 = SB.drift_east(530.5, 533.0, 550.0, _bedy, RAIL_Z + 0.18, _bh)   #  sleepers and rail heads (top RAIL_Z + 0.18): ~10 m of bare rails taper into the sand; a sand mound over them)
+    _VLIB.add('ss_drift2_1', lambda: _dr2.model(), _dr2.slots, lod_like='406_68_1')
+    m.add_child(HALL, T(nid(), 'EditRigidObj', 'SS sand over the line east', *V.U(_dr2.o), 0.0, 0.0, 0.0, 'ss_drift2_1', 5, False, False))
 # (critic rv12: the run to the train is empty dunes) a pump hut and scattered crates give it cover and a reason
 for _nm, _md, _x, _y, _yw in (('SS pump hut', '432_10_1', 352.0, 182.0, 0.5), ('SS trackside crates 1', '330_01_1', 338.0, 188.0, 0.4), ('SS trackside crates 2', '330_02_1', 339.6, 186.8, 1.0),
                               ('SS trackside crates 3', '330_01_1', 366.0, 193.0, 0.2), ('SS trackside crates 4', '330_01_1', 372.0, 196.0, 0.9)):
@@ -520,7 +534,7 @@ for gid, name, probe, box in [
         (4, 'North tunnel exit', (698126.0, 1558158.0, 61330.0), (400000.0, 1345000.0, 1000000.0, 1640000.0)),
         (5, 'Hill house roof', (484900.0, 337500.0, 96290.0), (440000.0, 300000.0, 530000.0, 375000.0)),
         (6, 'Missile base (underground)', V.U((205.0, 225.0, SB.F)), (170.0 * 4096, 195.0 * 4096, 269.0 * 4096, 257.0 * 4096)),
-        (7, 'Machine room and stairs', V.U((182.0, 231.0, V.TOP_Z)), (164.0 * 4096, 216.0 * 4096, 193.0 * 4096, 242.0 * 4096)),
+        (7, 'Machine room and stairs', V.U((182.0, 231.0, V.TOP_Z)), ((158.0 if LIFTG else 164.0) * 4096, 216.0 * 4096, 193.0 * 4096, 242.0 * 4096)),
         (8, 'East plain by the train', (440.0 * 4096, 232.0 * 4096, _bh(440.0, 232.0) * 4096), (300.0 * 4096, 140.0 * 4096, 476.0 * 4096, 262.0 * 4096)),
         (9, 'Truck tunnel checkpoint', V.U(TUN.at(SB.POST_S - 12.0)[:3]), (240.0 * 4096, 120.0 * 4096, 270.0 * 4096, 195.0 * 4096))] + ([(11, 'Long ramp', V.U(TUN.at(100.0)[:3]), (262.0 * 4096, 40.0 * 4096, 345.0 * 4096, 240.0 * 4096))] if TRUCKS2 else []) + ([(GN.ROOM_G, 'Gun room', V.U((172.3, 226.6, GN.FZ)), (168.0 * 4096, 218.0 * 4096, 176.0 * 4096, 235.0 * 4096))] if SB.GUNROOM else []) + ([(LOBBY_G, 'Large house lobby', (318546.0, 482550.0, 18964.0), (278528.0, 421888.0, 360448.0, 532480.0))] if RQ7 else []):
     comp = region_graph(probe, box)
@@ -1254,6 +1268,8 @@ K.GRAPHS, K.GEDGES, K.START = GRAPHS, GEDGES, START
 K.root = [lit(s_.args[0]) for s_ in m.stmts if isinstance(s_, Call) and s_.name == 'Task_New']
 AK, AKG, MG, SG, SMG, SN, RPG = ['AK47'], ['AK47', 'GRENADE'], ['MINIMI'], ['SPAS12'], ['UZI'], ['DRAGUNOV'], ['RPG7']
 MAC, T64, HK, JH = ['MAC10'], ['TYPE64SMG'], ['HK104'], ['JACKHAMMER']   # (owner 28)
+# (owner 12-09 #5: role-based guns - shotguns / SMGs only in close quarters indoors, rifles / MGs in yards and halls, Dragunovs on towers;
+#  only the lists of outdoor / hall squads changed: squad() draws the same random numbers, so every man keeps his spot)
 # Owner 10-10: 103 was far too many -> ~50. Owner 10-31 (after the SHOBI rework's 56 HARD guards in one base): a MIDDLE
 # density like the originals (19 SP levels: 28-68 soldiers, median 44; L24 airfield 40, L25 52) -> 46, normal soldiers,
 # four snipers on the far side of each area (gatehouse loft, hill house roof, admin top floor, north admin over the
@@ -1266,9 +1282,9 @@ _weather_h.hearing(0.4)                                    # (owner 11-04: one s
 squad('S landing zone pickets', 1, (345000.0, 30000.0), 45000.0, [AK], C2N, LES, zhi=90000.0, where='out')
 squad('S south gate', 1, (332000.0, 236000.0), 45000.0, [AKG, AK], C2N, LESM, zlo=-4000.0, zhi=8000.0, where='out', talk=True)
 squad('S gatehouse loft', 1, (332300.0, 252900.0), 16000.0, [SN], C2N, LES, zlo=18000.0, zhi=27000.0, alarm=False, sqtype='AIType_Defensive')
-squad('S generator A yard', 1, (402650.0, 410186.0), 32000.0, [T64, MG], C2N, LESM, zlo=-4000.0, zhi=16000.0)
+squad('S generator A yard', 1, (402650.0, 410186.0), 32000.0, [AK, MG], C2N, LESM, zlo=-4000.0, zhi=16000.0)
 squad('S tunnel corridor', 1, (493400.0, 401400.0), 30000.0, [JH, MAC], C2N, LES, zlo=-2000.0, zhi=3000.0, where='in')
-squad('S hill house ground', 1, (484900.0, 337500.0), 26000.0, [SG], C2N, LES, zlo=54000.0, zhi=56500.0)
+squad('S hill house ground', 1, (484900.0, 337500.0), 26000.0, [AK], C2N, LES, zlo=54000.0, zhi=56500.0)
 squad('S hill house upstairs', 1, (484900.0, 337500.0), 30000.0, [AK], C2N, LESM, zlo=67000.0, zhi=84000.0, where='in')
 squad('S hill house roof', 5, (484900.0, 337500.0), 35000.0, [SN], C2N, LES, zlo=95000.0, zhi=98000.0, alarm=False, sqtype='AIType_Defensive')
 squad('S storage house', 1, (645000.0, 399200.0), 32000.0, [AKG, AK], C2N, LES, zlo=-2000.0, zhi=3000.0, where='in')
@@ -1288,9 +1304,9 @@ _weather_h.hearing(0.4)                                    # (owner 11-04: one s
 squad('N admin ground floor', 2, (222700.0, 965800.0), 36000.0, [AKG, MG], C3N, CSFM, zlo=33500.0, zhi=36500.0, where='in')
 squad('N admin top floor', 2, (222700.0, 965800.0), 36000.0, [SN], C3N, CSF, zlo=46500.0, zhi=50500.0, where='in', alarm=False, sqtype='AIType_Defensive')
 squad('N personnel building west', 2, (383700.0, 991700.0), 30000.0, [AK, SG], C3N, LES, zlo=30000.0, zhi=60000.0, talk=True)
-squad('N large house', 2, (527600.0, 1007900.0), 30000.0, [SMG], C3N, LES, zlo=-30000.0, zhi=0.0)
+squad('N large house', 2, (527600.0, 1007900.0), 30000.0, [AK], C3N, LES, zlo=-30000.0, zhi=0.0)
 squad('N north pad guards', 2, (659500.0, 1017700.0), 40000.0, [AKG, MG], C3T, CSFM, zlo=-34000.0, zhi=-20000.0, where='out')
-squad('N hangar', 2, (639500.0, 900800.0), 40000.0, [HK, JH], C3N, CSF, zlo=-31000.0, zhi=-27000.0, where='in')
+squad('N hangar', 2, (639500.0, 900800.0), 40000.0, [AK, MG], C3N, CSF, zlo=-31000.0, zhi=-27000.0, where='in')
 squad('N east pad and fuel depot', 2, (850000.0, 790000.0), 60000.0, [AKG, MG], C3T, CSFM, zlo=-34000.0, zhi=-20000.0, where='out')
 squad('N personnel building east', 2, (723400.0, 811000.0), 30000.0, [T64, SG], C3N, LESM, zlo=-31000.0, zhi=14000.0, where='in', talk=True)
 squad('N camera control', 2, (279000.0, 1116700.0), 30000.0, [AK], C3N, LES)
@@ -1446,7 +1462,9 @@ _acc, _atm = _atmos.blink(m, nid, LOGIC, 1.2, 0.6, _aglow, name='SS base alert b
 m.set(_acc, 3, 'LevelTimer_%d.nTick < 0.6 * GAME_FREQUENCY && EditVariable_%d.nValue == 1' % (_atm, U_ALARM))
 import weather as _weather_h
 _weather_h.hearing(0.35)                                   # (owner 11-03 r3: the garrison below reacts only to what happens down there)
-squad('U machine room', 7, (170 * 4096.0, 232.4 * 4096.0), 16000.0, [AK, SG, AK], C3N, CSF, where='in', alarm=False, calm_var=_UA)   # (owner: guards at the lift)
+squad('U machine room', 7, (170 * 4096.0, 232.4 * 4096.0), 16000.0, [AK, SG, AK], C3N, CSF, where='in', alarm=False, calm_var=_UA,
+      patrol=0.0 if LIFTG else 0.5)   # (owner: guards at the lift. SS_LIFTG: the wider graph 7 would give them a patrol route = extra rng draws + task ids
+                                      #  ahead of m.squad, every later id and pick shifted (reviewer 11-17); 0.0 keeps the draw and loses it, as the old graph did)
 squad('U lift landing', 6, _ru(190.0, 244.5), 9000.0, [HK, AK], C3N, CSFM, alarm=False, talk=True, calm_var=_UA)   # (cb1: at 7 m from the doorway their rifle grenade killed Jones in his first 4 s, in the reveal: moved off, no AKG below until the alert)
 squad('U silo post', 6, _ru(238.0, 232.0), 9000.0, [AK], C3N, CSF, alarm=False, patrol=1.0, calm_var=_UA)   # (owner 32: some walk around)
 if GARRISON2:
@@ -1567,13 +1585,27 @@ for _h, (_gx, _gy, _gg, _clip) in zip(_lh, LIFT_GUARDS):
                                 [Call('AIFunction_SetStandActionAnimation', [Str(_clip)]), alarmai.C('AIAction_PlayAnimation', 1, 0)]),
                      alarmai.C('AIFunction_PassEventOnToSquad')],
                     [alarmai.C('AIFunction_DefaultHandler')])])])
+if LIFTG:                                                 # (off-node men: the lift sentries stand on graph 7 now, and no node or link of it is in the lift cab / shaft)
+    _g7 = {n_['id']: n_['pos'] for n_ in GRAPHS[7]}
+    _hx, _hy = (V.CAB[2] - V.CAB[0]) / 2 + 0.3, (V.CAB[3] - V.CAB[1]) / 2 + 0.3    # (LIFT_C = the cab's CENTRE (ssv4 place_lift), LIFT_YAW pi keeps the axes; 0.3 m margin)
+    _cx0, _cx1, _cy0, _cy1 = V.LIFT_C[0] - _hx, V.LIFT_C[0] + _hx, V.LIFT_C[1] - _hy, V.LIFT_C[1] + _hy
+    _incab = lambda x_, y_: _cx0 < x_ < _cx1 and _cy0 < y_ < _cy1
+    for _h, (_gx, _gy, _gg, _clip) in zip(_lh, LIFT_GUARDS):
+        _d = min(math.hypot(q_[0] / 4096.0 - _gx, q_[1] / 4096.0 - _gy) for q_ in _g7.values() if abs(q_[2] / 4096.0 - V.TOP_Z) < 0.5)
+        assert _d < 2.0, 'off-node men: lift sentry %d is %.1f m from graph 7' % (_h, _d)
+        print('off-node men: lift sentry %d is %.1f m from graph 7' % (_h, _d))
+    _bad = [k_ for k_, q_ in _g7.items() if _incab(q_[0] / 4096.0, q_[1] / 4096.0)]
+    _bad += [(a_, b_) for a_, b_ in GEDGES[7] if any(_incab((_g7[a_][0] + (_g7[b_][0] - _g7[a_][0]) * t_) / 4096.0, (_g7[a_][1] + (_g7[b_][1] - _g7[a_][1]) * t_) / 4096.0)
+                                                for t_ in np.linspace(0.0, 1.0, 24))]
+    assert not _bad, 'off-node men: graph 7 nodes / links in the lift cab: %s' % _bad[:8]
+    print('off-node men: graph 7 %d nodes, none in the lift cab (x %.1f-%.1f, y %.1f-%.1f)' % (len(_g7), _cx0, _cx1, _cy0, _cy1))
 import diffscale as _ds
 from igiqvm import Flt as _Flt
 _n = 0
 for _k, (_sid, _hids) in SQUAD_IDS.items():
     if not _k.startswith('U ') and _k not in ('N sewer exit yard', 'N server room'):
         continue
-    _f = 0.35 if _k == 'U machine room' else GR.hearing(_k) if GARRISON2 and _k.startswith('U ') else 0.08           # (rifle ~100 m x 0.2: the halls hear the halls; a crouching Jones is not heard)
+    _f = 0.35 if _k == 'U machine room' else 1.0 if _k == 'U scientists' and os.environ.get('SS_SCIFACE', '1') == '1' else GR.hearing(_k) if GARRISON2 and _k.startswith('U ') else 0.08   # (owner r13 #3: the scientists hear the shots near them; they raise no alarm on noise)           # (rifle ~100 m x 0.2: the halls hear the halls; a crouching Jones is not heard)
     for _h in _hids:
         _aidr = next(lit(c_.args[0]) for c_ in m.byid[_h].args if hasattr(c_, 'args') and lit(c_.args[1]) == 'HumanAI')
         _ver, _body = alarmai.decompile_ai(bytes(m.ai_files[str(_aidr)]))
@@ -1591,7 +1623,8 @@ for _k, (_sid, _hids) in SQUAD_IDS.items():
 print('r3: %d men removed at the shed, lift station %s, %d men below on short hearing' % (_rm, _lh, _n))
 if INTRO2:
     _SI.picket(globals())
-HUNT = alarmai.Hunt(m, nid, GRAPHS, GEDGES, 1500, ALARM, LOGIC, pfx='SS', reach_m=55.0, distress_m=22.0, backup_m=22.0,
+ALARM_R13 = os.environ.get('SS_ALARM13', '1') == '1'      # (owner 12-09 r13 #7 'too few men respond': reach 55 -> 100 m, distress / backup 22 -> 35 m (the engine's own 35), max 4 squads per zone; SS_ALARM13=0 = r12)
+HUNT = alarmai.Hunt(m, nid, GRAPHS, GEDGES, 1500, ALARM, LOGIC, pfx='SS', reach_m=100.0 if ALARM_R13 else 55.0, distress_m=35.0 if ALARM_R13 else 22.0, backup_m=35.0 if ALARM_R13 else 22.0,
                     run_m=90.0)
 for key_ in ('S generator A yard', 'S storage house', 'S garage and east gate', 'S large house', 'N admin ground floor',
              'N hangar', 'N personnel building east', 'N east pad and fuel depot', 'N personnel building west'):
@@ -1607,7 +1640,18 @@ for key_ in ('S generator A yard', 'S storage house', 'S garage and east gate', 
             break
     else:
         print('alarm button: no wall by %s' % key_)
-HUNT.build(loud_alarm=GARRISON2, fight_gate=COVERAI)
+NOISE_M = float(os.environ.get('SS_NOISE_M', '15')) or None   # (owner 12-09 #2: on a noise only a squad with a man within 15 m of its button runs to it; SS_NOISE_M=0 = the old way)
+NOISE_LATCH = (nid(), nid()) if ALARM_R13 else None    # (r13 #7: a noise far from any button starts the latch; 10 s of it while shots still come (a noise in the last 2 s) = 'someone radios it in')
+if NOISE_LATCH:
+    m.add_child(LOGIC, T(NOISE_LATCH[0], 'EditVariable', 'SS noise heard, radio it in', 0.0, 0.0, 0.0, 0,
+                         'EditVariable_%d.nValue > 0 && EditVariable_1500.nValue == 0' % NOISE_LATCH[0], 'EditVariable_%d.nValue > 0 && EditVariable_1500.nValue == 1' % NOISE_LATCH[0]))
+    m.add_child(LOGIC, T(NOISE_LATCH[1], 'EditVariable', 'SS noise heard recently', 0.0, 0.0, 0.0, 0, 'EditVariable_%d.nValue < 0' % NOISE_LATCH[1], ''))
+    _nla = nid()                                          # (review r13: the 1500 rule already has > 16 task refs - an appended term would be dropped: a SequenceCommand sets it)
+    m.add_child(LOGIC, T(nid(), 'Container', 'SS noise radio-in', False, children=[
+        T(_nla, 'SequenceCommand', '', 'EditVariable_1500.nValue == 0 && EditVariable_%d.nValue > 10 * GAME_FREQUENCY && EditVariable_%d.nValue < 0' % NOISE_LATCH,
+          'EditVariable_1500.nValue = 1', 'TRUE', 'SequenceCommand_SetCommand(%d)' % _nla)]))
+HUNT.build(loud_alarm=GARRISON2, fight_gate=COVERAI, dead_hold=DEADHOLD, noise_m=NOISE_M, max_per_zone=6 if ALARM_R13 else None, noise_latch=NOISE_LATCH,
+           button_reach_m=55.0)
 HUNT2 = GR.alert(globals()) if GARRISON2 else None
 if GARRISON2:
     GR.eyes(globals())
@@ -1993,12 +2037,21 @@ if SOLDIERS:
 ssbay.lib(_SLIB, _orig_tex, _OVL)
 import ssloot
 ssloot.lib(_SLIB)
+SS_CREDITS = os.environ.get('SS_CREDITS', '1') == '1'     # (12-08 owner: our OWN end credits as a separate in-mission sequence, tools/sscredits.py; SS_CREDITS=0 = f1123b_8 + the 2522 fix)
+if SS_CREDITS:
+    import sscredits
+    sscredits.add_models(_SLIB)                            # (one model = one LOD-table slot of the engine's 600: 594 -> 595)
 _SLIB.install(_OVL, 'sandstorm')
 SS_MODELS = list(_SLIB.names)
 _VLIB.install(_OVL, 'sandstorm')                           # (v4: after _SLIB - it reuses jr_steel and the map's own textures)
 if SB.GUNROOM:
     GN.tone_cab(_OVL)
     GN.dark_camera(_OVL)
+import sscams as _SC14                                     # (r14: the original soft camera under own model / texture names - no base can re-texture it)
+if _SC14.ON and _SC14.ALL_SOFT:
+    _SC14.soft_models(_OVL)
+import ssr14                                               # (r14 #6: own switch models with Arabic on the screens; #3 #4 #8 run last before the write)
+ssr14.buttons(_OVL)
 SS_MODELS += list(_VLIB.names)
 # (owner playtest 11-03 item 11: no flag on the ground in front of the gate - flags on the gate, the rooftops and desks: section 8b)
 print('set-piece models: %s' % SS_MODELS)
@@ -2193,8 +2246,18 @@ lf.args[10] = v('StatusMessage_%d.isFinishedDisplay && !HumanPlayer_0.isDead' % 
 lf.args[11] = v('StatusMessage_%d.nTicksSinceFinishedDisplay > 5 * GAME_FREQUENCY || StatusMessage_%d.nTicksSinceFinishedDisplay > 3 * GAME_FREQUENCY'
                 ' || StatusMessage_%d.nTicksSinceFinishedDisplay > 2 * GAME_FREQUENCY' % (DEAD, FIREDMSG, DROWN))
 
-OBJ_TEXT = [('SS_OBJ1', 152, 'StatusMessage_%d.isSendt' % O1, 'Shut down both power generators in the southern compound.'),
-            ('SS_OBJ2', SEWER_EXIT, 'StatusMessage_%d.isSendt' % O2, 'Go through the sewer hut by the generators, under the hills, into the northern airbase.'),
+MAP13 = os.environ.get('SS_MAP13', '1') == '1'          # (owner 12-09 r13 #9: the list = the map: 1 west generator, 2 east generator (+ the sewer), 3 server, 4 laptop,
+                                                          #  5 missile; markers only on 1-5 + a down arrow on the sewer hut; nothing else marked. SS_MAP13=0 = r12)
+MAP14 = MAP13 and os.environ.get('SS_MAP14', '1') == '1'  # (owner r14 #2: 'both generators 1 and 1, 2 on the sewer gate: after both generators through the gate next to the
+                                                          #  tank on the first side, then underground; the later numbers in walking order'. SS_MAP14=0 = r13)
+OBJ_TEXT = ([('SS_OBJ1', 152, 'StatusMessage_%d.isSendt' % O1, 'Shut down both power generators in the southern compound.'),
+             ('SS_OBJ2', SEWER_EXIT, 'StatusMessage_%d.isSendt' % O2, 'Go through the gap by the fuel tank to the sewer hut, down its shaft and under the hills into the northern airbase.')]
+            if MAP14 else
+            [('SS_OBJ1', 152, 'GenericTBA_152.isFinished', 'Shut down the west power generator in the southern compound.'),
+             ('SS_OBJ2', 150, 'GenericTBA_150.isFinished && StatusMessage_%d.isSendt' % O2, 'Shut down the east power generator, then go down through the sewer hut by the generators into the northern airbase.')]
+            if MAP13 else
+            [('SS_OBJ1', 152, 'StatusMessage_%d.isSendt' % O1, 'Shut down both power generators in the southern compound.'),
+             ('SS_OBJ2', SEWER_EXIT, 'StatusMessage_%d.isSendt' % O2, 'Go through the sewer hut by the generators, under the hills, into the northern airbase.')]) + [
             ('SS_OBJ3', COMPUTER, 'StatusMessage_%d.isSendt' % O3, 'Hack the server in the west admin basement and find out what this base hides.'),
             ('SS_OBJ4', CASE, 'StatusMessage_%d.isSendt' % O4, "Take the arms broker Kral's laptop from the east personnel building."),
             ('SS_OBJ5', CHIP, 'StatusMessage_%d.isSendt' % O5, 'Act on what the server reveals. Anya will tell you where to go.'),
@@ -2213,12 +2276,25 @@ m.add_child(4087, T(mapc, 'Container', 'SS map computer', False, children=[Call(
 #  mark the AREA or entrance, not the item: 3 the admin building, 4 the personnel building, 5 the shed + the missile hall, 6 the vehicle gate)
 _mk = lambda tid_: tuple(float(m.arg(tid_, k_)) for k_ in (3, 4, 5))
 _after_hack = DECRYPT
-for tid, n, _mp, _mc_ in [(150, 1, _mk(150), '1'), (152, 1, _mk(152), '1'), (SEWER_EXIT, 2, _mk(SEWER_EXIT), '1'),
-                          (COMPUTER, 3, (54.4 * 4096, 235.8 * 4096, 8.4 * 4096), '1'),
-                          (CASE, 4, (176.6 * 4096, 198.0 * 4096, -3.0 * 4096), _after_hack),
-                          (CHIP, 5, V.U(V.SHED), _after_hack), (CHIP, 5, V.U((SB.PIT_C[0], SB.PIT_C[1], SB.F)), _after_hack),
-                          (HOPON, 6, _mk(VGATE), 'StatusMessage_%d.isSendt' % O5)]:
+_MARKS = ([(152, 1, _mk(152), '1'), (150, 1 if MAP14 else 2, _mk(150), '1'),
+           (COMPUTER, 3, (54.4 * 4096, 235.8 * 4096, 8.4 * 4096), '1'),
+           (CASE, 4, (176.6 * 4096, 198.0 * 4096, -3.0 * 4096), _after_hack),
+           (CHIP, 5, V.U(V.SHED), _after_hack)]                 # (5 = the way into the missile base: the storeroom shed's stair hatch)
+          if MAP13 else
+          [(150, 1, _mk(150), '1'), (152, 1, _mk(152), '1'), (SEWER_EXIT, 2, _mk(SEWER_EXIT), '1'),
+           (COMPUTER, 3, (54.4 * 4096, 235.8 * 4096, 8.4 * 4096), '1'),
+           (CASE, 4, (176.6 * 4096, 198.0 * 4096, -3.0 * 4096), _after_hack),
+           (CHIP, 5, V.U(V.SHED), _after_hack), (CHIP, 5, V.U((SB.PIT_C[0], SB.PIT_C[1], SB.F)), _after_hack),
+           (HOPON, 6, _mk(VGATE), 'StatusMessage_%d.isSendt' % O5)])
+for tid, n, _mp, _mc_ in _MARKS:
     m.add_child(mapc, T(nid(), 'ComputerHilight', '', float(_mp[0]), float(_mp[1]), float(_mp[2]), _mc_, str(tid), 'COMPUTER:h_%d.spr' % n,
+                        'MARKER_NONE', 'MARKER_COLOR_NONE', '', '', -1))
+if MAP13:                                                 # (r13 #9: the route mark, not an objective: a down arrow on the sewer hut over its ladder, on an invisible
+    _sw = (69.8 * 4096, 132.7 * 4096, 1.4 * 4096)          #  never-usable anchor (spkit: a marker linked to an AreaActivate / soldier / message never shows))
+    _swa = K.tba('map marker sewer anchor', _sw, (0.0, 0.0, 0.0), model='none', done_model='none', need='FALSE')
+    if MAP14:                                              # (r14 #2: marker 2 = the sewer hut's door (Door 3927 'Sewer entrance door', 69.3 134.4), on the same anchor)
+        _sw = tuple(float(m.arg(3927, k_)) for k_ in (3, 4, 5)) if 3927 in m.byid and m.typ(3927) == 'Door' else _sw
+    m.add_child(mapc, T(nid(), 'ComputerHilight', '', _sw[0], _sw[1], _sw[2], ('!StatusMessage_%d.isSendt' % O2) if MAP14 else '1', str(_swa), 'COMPUTER:h_2.spr' if MAP14 else 'COMPUTER:arrowdown_1.spr',
                         'MARKER_NONE', 'MARKER_COLOR_NONE', '', '', -1))
 
 # loading-screen tips (owner 10-12: 'a loading screen like the original game, with tips'): LANGUAGE menusystem.res
@@ -2226,7 +2302,7 @@ for tid, n, _mp, _mc_ in [(150, 1, _mk(150), '1'), (152, 1, _mk(152), '1'), (SEW
 m.add_text('menusystem', 'level19tips/heading', 'Al-Saqr Air Base')
 m.add_text('menusystem', 'level19tips/tip1', 'Both generators feed the lock on the sewer hut door: cut the power, then go under the hills')
 m.add_text('menusystem', 'level19tips/tip2', 'The server tells you what this base really hides')
-m.add_text('menusystem', 'level19tips/tip3', 'The plastic security cameras can be shot out; the metal ones cannot - cut the power or hack the camera control')
+m.add_text('menusystem', 'level19tips/tip3', 'Security cameras can be shot out - or cut the power or hack the camera control to blind them all')   # (r14: every camera is the breakable one)
 m.add_text('missions', 'Mission %d Name' % MISSION_ID, 'Operation Sandstorm')
 m.add_text('missions', 'Mission %d Desc' % MISSION_ID,
            "Something is going on at Al-Saqr Air Base in the western Iraqi desert: night flights, General Dhari running "
@@ -2278,6 +2354,18 @@ def shots(spec, prefix, fade_in=False, fade_out=False):
             else:
                 ks = [dict(k_, indoor=True) for k_ in atmos.cctv_keys(target[1], target[2], dur - 0.25, tint='surveillance', fov=0.95,
                                                                       pan_to=target[3] if len(target) > 3 else None, zoom_to=target[4] if len(target) > 4 else None)]   # (judge F04: operator zoom)
+        elif isinstance(target, tuple) and target and target[0] == 'chain':   # (owner 12-09 #8) one line over several feeds: [(fraction, sub target), ...]
+            ks = []
+            for fr_, sub_ in target[1]:
+                d_ = dur * fr_
+                if sub_[0] == 'drone':                     # ('drone', a, b, alt_m, look_ahead_m): from the sky
+                    ks += recon.drone_keys(_rkey, lambda x_, y_: float(TERR.height(x_, y_)), sub_[1], sub_[2], d_, alt_m=sub_[3], look_ahead_m=sub_[4])
+                elif sub_[0] == 'cctv':                    # ('cctv', pos, look[, pan_to, zoom_to]): a wall camera outside (r14: optional operator pan + zoom)
+                    ks += atmos.cctv_keys(sub_[1], sub_[2], d_ - 0.25, tint='surveillance', fov=0.8,
+                                          pan_to=sub_[3] if len(sub_) > 3 else None, zoom_to=sub_[4] if len(sub_) > 4 else None)
+                else:                                      # ('office', pos, look[, pan_to, zoom_to]): a camera inside
+                    ks += [dict(k_, indoor=True) for k_ in atmos.cctv_keys(sub_[1], sub_[2], d_ - 0.25, tint='surveillance', fov=0.95,
+                                                                           pan_to=sub_[3] if len(sub_) > 3 else None, zoom_to=sub_[4] if len(sub_) > 4 else None)]
         elif isinstance(target, tuple) and target and target[0] == 'drone':   # 11-01 variety: recon drone feed (tools/recon.py)
             ks = recon.drone_keys(_rkey, lambda x_, y_: float(TERR.height(x_, y_)), target[1], target[2], dur, alt_m=target[3])
         elif isinstance(target, tuple) and target and target[0] == 'photo':  # recon photo stills, a shutter click each
@@ -2359,7 +2447,7 @@ HLOOK = up(P(3904), 1.5)
 import sscams as _SCAMS                                    # (owner 116: camera plates on walls, cutscene eyes out of camera heads, tools/sscams.py)
 
 
-def cam_obj(pos, look, parent=None, name='SS CCTV camera', pole=True):
+def cam_obj(pos, look, parent=None, name='SS CCTV camera', pole=True, plate_on_face=False):
     g_ = math.atan2(-(look[0] - pos[0]), look[1] - pos[1])
     _bk = 1.5 if pole else 0.35                            # (in5: a mast camera's own head filled the bottom of its picture)
     back = (pos[0] + math.sin(g_) * _bk * CS.M, pos[1] - math.cos(g_) * _bk * CS.M, pos[2] + 0.12 * CS.M)
@@ -2372,7 +2460,11 @@ def cam_obj(pos, look, parent=None, name='SS CCTV camera', pole=True):
         if _ceil is not None and _ceil - back[2] < 2.5 * CS.M:
             back = (back[0], back[1], _ceil - (_SCAMS.HEADROOM if _SCAMS.ON else 0.215) * CS.M)   # (owner 116: 0.215 left the tilted holder in the ceiling)
         print('cctv %s: %s' % (name, 'under the ceiling' if _ceil is not None else 'NO CEILING'))
-    if pole:                                               # (owner 11-02 r6: the gate cameras hung in the air - every outdoor /
+    if pole and plate_on_face:                             # (r13cut #5, opt-in: the metal plate on the pole's FACE, the pole's top 0.30 m over the camera -
+        m.add_child(pt, T(nid(), 'EditRigidObj', name + ' mast', back[0], back[1], back[2] + (_SCAMS.POLE_OVER - _SCAMS.POLE_H) * CS.M, 0.0, 0.0, 0.0,
+                          'ss_pole_1', 5, False, False))  #  not a wall plate standing on the pole's cap; sscams.seat() gives the same spot)
+        back = _SCAMS.pole_face(back, g_, back)
+    elif pole:                                             # (owner 11-02 r6: the gate cameras hung in the air - every outdoor /
         m.add_child(pt, T(nid(), 'EditRigidObj', name + ' mast', back[0], back[1], back[2] - 8.0 * CS.M - 0.185 * CS.M, 0.0, 0.0, 0.0,
                           'ss_pole_1', 5, False, False))  #  hall camera stands on its own mast; the office ones hang on walls)
     feed_cam(back, g_, name)
@@ -2712,14 +2804,16 @@ if TRUCKS2:
         _v2 = [min(v_, _brake(5.0 * (len(_trv) - 4 - k_))) for k_, v_ in enumerate(_trv[:-3])]
         for _h_, (_tr, _end, _gm, _at, _key) in enumerate(((TROOP, _trp[-1], float(_trg2[-1]), _tt, 'U truck troops 1'), (TROOP2, _trp[-4], float(_trg2[-4]), 7.0 + _sv(), 'U truck troops 2'))):
             _cc = nid()
+            _gd = next(lit(t_.args[0]) for t_, d_, p_ in tasks(m.stmts) if lit(t_.args[1]) == 'SplinePathGuideQTask' and lit(t_.args[4]) == _tr)
+            _arr = 'SplinePathGuideQTask_%d.vPosition >= %.2f' % (_gd, (len(_trp) - 1 if _tr == TROOP else len(_trp) - 4) - 0.05)   # (review 11-13: he climbs out only once his truck has stopped at its last node)
             _tk1 = 'LevelTimer_%d.nTick > %.1f * GAME_FREQUENCY' % (TRK_T, _at + 1.0)
+            if TRKARR:                                     # (N6: no men at the planned stop while a hit has halted the truck short of it; the riders stay on the halted truck)
+                _tk1 = '%s && %s' % (_arr, _tk1)
             TK.crew(m, T, nid, _tr, _trp[0], float(_trg2[0]), CSFM, '!(%s)' % _tk1, actor_driver=False)   # (owner 102: riders gone and real soldiers at the tailgate on the same tick)
             # owner 118: a real driver. L25 carries real soldiers on a moving helicopter (an AIType_OnVehicle squad under it), but a soldier there would not play
             # the seated driving clip - he stood beside the cab (g9dv2, g9dv3). So the cab has dark glass (tools/sstruck.py) and nobody sits at the wheel to be shot;
             # when the truck stops the driver steps down by the far-side door, a real soldier from his first visible frame, and fights with the others
             _ecc = nid()                                   # (owner G09b: he sits at the wheel behind clear glass until the stop, climbs out for TK.CLIMB_S, then stands at the door as a real soldier)
-            _gd = next(lit(t_.args[0]) for t_, d_, p_ in tasks(m.stmts) if lit(t_.args[1]) == 'SplinePathGuideQTask' and lit(t_.args[4]) == _tr)
-            _arr = 'SplinePathGuideQTask_%d.vPosition >= %.2f' % (_gd, (len(_trp) - 1 if _tr == TROOP else len(_trp) - 4) - 0.05)   # (review 11-13: he climbs out only once his truck has stopped at its last node)
             _tkc = '%s && LevelTimer_%d.nTick > %.2f * GAME_FREQUENCY' % (_arr, TRK_T, _at + 0.2)
             _tkd = '%s && LevelTimer_%d.nTick > %.2f * GAME_FREQUENCY' % (_arr, TRK_T, _at + 0.2 + TK.DRIVER_CLIMB_S)
             TK.driver(m, T, _tr, _trp[0], float(_trg2[0]), CSFM[0], '!(%s)' % _tkc, '(%s) && !(%s)' % (_tkc, _tkd))
@@ -2748,7 +2842,7 @@ if TRUCKS2:
             ENEMY_COUNT[0] += len(_mem)
         _ht = alarmai.Hunt(m, nid, GRAPHS, GEDGES, U_ALARM, HUNT2.alarm_control, LOGIC, pfx='ST', cell_m=30.0, reach_m=240.0, distress_m=30.0, backup_m=45.0, run_m=60.0)
         _ht.build(exclude=[s_ for s_ in m.find('AISquad') if s_ not in [SQUAD_IDS[k_][0] for k_ in ('U truck troops 1', 'U truck troops 2', 'U truck troops 1 driver', 'U truck troops 2 driver')]], only_alarmed=False, open_vars=[U_ALARM], cry_alarm=False, loud_alarm=False,
-                  react_fight=[SQUAD_IDS[k_][0] for k_ in ('U truck troops 1', 'U truck troops 2', 'U truck troops 1 driver', 'U truck troops 2 driver')], fight_gate=COVERAI)   # (N8)
+                  react_fight=[SQUAD_IDS[k_][0] for k_ in ('U truck troops 1', 'U truck troops 2', 'U truck troops 1 driver', 'U truck troops 2 driver')], fight_gate=COVERAI, dead_hold=DEADHOLD)   # (N8)
 # --- owner 30: a silenced shot is not heard, but a man who sees his mate go down calls it in: 1.5 s to drop the second man too
 _wit = []
 for _k, _key in enumerate(('U lift landing', 'U room 2', 'U room 3', 'U control room', 'U scientists', 'U tunnel post') if 'noenemies' not in DBG and 'noai' not in DBG else ()):
@@ -2972,9 +3066,27 @@ DEC_CTRL, DEC_CTRL_LOOK = V.U((256.0, 197.5, SB.F + 2.8)), V.U((256.0, 208.0, SB
 DEC_CTRL_SCI, DEC_CTRL_ZOOM = V.U((256.0, 206.6, SB.F + 1.2)), 0.40   # (judge F04: the ~11 s feed zooms from the room onto the typing scientist)
 DEC_CAGE, DEC_CAGE_LOOK = V.U((SB.PIT[0] - 5.5, SB.PIT_C[1] + 3.0, SB.F + 3.5)), V.U((SB.PIT_C[0] - 1.3, SB.PIT_C[1], SB.F + 1.2))   # (judge H05: a new mast camera west of the cage gate, on the gate and the chip (camaim render 11-08))
 cam_obj(DEC_CAGE, DEC_CAGE_LOOK, name='cage', pole=True)   # (a real, shootable camera: one camera = one CAMERA number, R16)
+# (owner 12-09 #8 'Objective 3 cutscene: unclear which hangar is meant': ONE pan along the shed's door wall never showed the hangar. Now the line is
+#  three feeds: a drone 30 m up flying east past the north-pad Hind (left of frame) to the shed behind the hangar (right), then a mast camera north-east of
+#  the shed on its door, then the shed's own ceiling camera on the stair hatch. The invented walking shed guard is gone (in play
+#  no man stands there). SS_DEC2SHOT=0 = the old pan)
+DEC2_NEW = os.environ.get('SS_DEC2SHOT', '1') == '1'
+# (rig f1209_2d: the eave camera saw a roof edge, the NE-corner one a crate top 0.8 m under it. Now (scenecheck pictures 12-09 = the rig's look):
+#  a mast camera north-east of the shed on its door wall + doorway, the Hind at the frame's edge; the ceiling camera in the clear NW corner on the hatch)
+SHO_CAM, SHO_LOOK = (174.0 * 4096, 246.0 * 4096, (-1.5 if os.environ.get('SS_SHOMAST', '1') == '1' else -3.5) * 4096), (166.1 * 4096, 240.6 * 4096, -6.3 * 4096)   # (r13cut #5: at z -3.5 the mast showed 0.9 m over the slope (ground -4.47 at it): the eye 4.4 m over the ground under it, ~3.4 m of mast shows; same framing (r13cut i5 renders). SS_SHOMAST=0 = f1209_3)
+SHI_CAM, SHI_LOOK = (164.05 * 4096, 240.05 * 4096, -5.05 * 4096), (168.3 * 4096, 237.8 * 4096, -7.2 * 4096)
+if DEC2_NEW:
+    cam_obj(SHO_CAM, SHO_LOOK, name='storeroom', pole=True, plate_on_face=os.environ.get('SS_SHOMAST', '1') == '1')
+    cam_obj(SHI_CAM, SHI_LOOK, name='shed inside', pole=False)
+LAPCS14 = os.environ.get('SS_LAPCS14', '1') == '1'        # (r14 #5: the laptop building shown from the sky and a mast camera before the room; SS_LAPCS14=0 = r13)
+PER_CAM = (169.0 * 4096, 177.0 * 4096, -0.5 * 4096)       # (look.py renders r14 pc_4 at the feed's fov 0.8: 6.8 m over the ground south-south-west of the personnel
+PER_LOOK = (178.0 * 4096, 194.0 * 4096, -4.4 * 4096)      #  building - the whole stone block with its door, the hangar left, the spiked wall right; pc_1 (5.8 m up
+PER_DOOR = (178.6 * 4096, 190.7 * 4096, -6.0 * 4096)      #  nearer) read as a bare wall in the green feed. The arched door by a ray through a render: x 178.6, z -7.2 .. -5)
+DEC2_T = ('chain', [(0.40, ('drone', (128.0 * 4096, 238.6 * 4096), (136.0 * 4096, 238.6 * 4096), 30.0, 30.0)),
+                    (0.30, ('cctv', SHO_CAM, SHO_LOOK)), (0.30, ('office', SHI_CAM, SHI_LOOK))]) if DEC2_NEW else ('cctv', SH_CAM, SH_LA, SH_LB, 0.68)
 cam_obj(DEC_CTRL, DEC_CTRL_LOOK, name='control room', pole=False)
 DECCS = [('ss_dec1', "ANYA: Jones, I decrypted the data. Their camera network goes a lot deeper than this airbase.", ('office', MR_CAM, MR_LOOK)),
-         ('ss_dec2', "ANYA: That storeroom shed behind the hangar. There are stairs under its floor, down to a lift.", ('cctv', SH_CAM, SH_LA, SH_LB, 0.68)),
+         ('ss_dec2', "ANYA: That storeroom shed behind the hangar. There are stairs under its floor, down to a lift.", DEC2_T),
          ('ss_dec3', "ANYA: And at the bottom of that lift... a missile base. That one is fuelled and on its pad.", ('office', DEC_MAST, DEC_UP)),
          ('ss_dec4', "ANYA: The plan has changed, Jones. Take Kral's laptop, it proves who bought that thing. Then get down there, open the missile cage "
                      "from the control room and pull the guidance chip.", ('office', DEC_CTRL, DEC_CTRL_LOOK, DEC_CTRL_SCI, DEC_CTRL_ZOOM, DEC_CAGE, DEC_CAGE_LOOK, 0.5))]
@@ -3041,7 +3153,15 @@ if os.environ.get('SS_FIX1122_STORY', '1') == '1':
     if _best is not None:
         LAP_CAM, LAP_LOOK = _best[1], tuple(float(c_) for c_ in _lap)
         cam_obj(LAP_CAM, LAP_LOOK, name='laptop', pole=False)
-        if _LAP_ZOOM:                                      # (fix1123-story S10: the operator zooms onto the laptop and key: ~0.9 m of table fills the picture)
+        if _LAP_ZOOM and LAPCS14:                          # (r14 #5, owner: 'do the same as the gate cutscene for the laptop building: from above, then moving to
+            _dl23 = math.dist(LAP_CAM, LAP_LOOK) / 4096.0  #  the building, so the player knows which building it is'. The one line over three feeds, as DEC2_T:
+            cam_obj(PER_CAM, PER_LOOK, name='personnel', pole=True)   #  a drone 28 m up flying east onto the stone block (the north Hind behind it), a new
+            DECCS.append(('ss_dec_lap', "ANYA: Here is his laptop, on the table in the east personnel building, with a key right beside it. That key unlocks the shed. Grab both.",
+                          ('chain', [(0.36, ('drone', (140.0 * 4096, 196.0 * 4096), (156.0 * 4096, 196.0 * 4096), 28.0, 24.0)),   #  mast camera south-west of it
+                                     (0.28, ('cctv', PER_CAM, PER_LOOK, PER_DOOR, 0.62)),   #  on its south face, the operator pans and zooms onto its door,
+                                     (0.36, ('office', LAP_CAM, LAP_LOOK, LAP_LOOK, round(min(0.9, max(0.28, 0.45 / (0.75 * _dl23))), 3)))])))   # then the room camera on the laptop + key
+            print('r14 #5: laptop line = drone + personnel mast camera %s + laptop camera' % [round(c_ / 4096.0, 2) for c_ in PER_CAM])
+        elif _LAP_ZOOM:                                    # (fix1123-story S10: the operator zooms onto the laptop and key: ~0.9 m of table fills the picture)
             _dl23 = math.dist(LAP_CAM, LAP_LOOK) / 4096.0
             DECCS.append(('ss_dec_lap', "ANYA: Here is his laptop, on the table in the east personnel building, with a key right beside it. That key unlocks the shed. Grab both.",
                           ('office', LAP_CAM, LAP_LOOK, LAP_LOOK, round(min(0.9, max(0.28, 0.45 / (0.75 * _dl23))), 3))))
@@ -3109,9 +3229,17 @@ for (_gx, _gy, _gg, _clip), _nm in zip(LIFT_GUARDS, ('A', 'B')):
     K.actor(_cp, (_gx * 4096.0, _gy * 4096.0, V.TOP_Z * 4096.0), ((_gx - math.sin(_gg)) * 4096.0, (_gy + math.cos(_gg)) * 4096.0, V.TOP_Z * 4096.0),   # (fix1122 C1: from the heading, not N / S only)
             'alarm1_1', anim=_clip, weapon='107_01_1', name='decrypt lift guard ' + _nm)
 _mis = V.U((SB.PIT_C[0], SB.PIT_C[1], SB.F + 2.0))
-for _rx, _ry, _an in ((246.9, 237.3, 'scientist_standing_studying'), (247.4, 239.0, 'scientist_confused_studying, scientist_standing_studying'),
-                      (242.6, 236.4, 'scientist_standing_studying')):
-    K.actor(_cp, _rw(_rx, _ry), _mis, 'bubsci_1', anim=_an, name='decrypt scientist')
+if os.environ.get('SS_DECSCI', '1') == '1':               # (r13cut #4, owner 12-09 play-test 2: on the cage camera the invented third scientist (242.6, 236.4) stood 0.63 m
+    #  inside the cage guard copy (242.8, 235.8); the other two stood ~0.6 m off the live men. Now: exact copies (spot, heading) of the live
+    #  'U scientists' 1367 / 1369, the third gone; its id is burned so no later task id shifts. SS_DECSCI=0 = f1209_3)
+    for _h, _an in zip(SQUAD_IDS['U scientists'][1][:2], ('scientist_standing_studying', 'scientist_confused_studying, scientist_standing_studying')):
+        _sx, _sy, _sz, _sg = (float(m.arg(_h, k_)) for k_ in (3, 4, 5, 6))
+        K.actor(_cp, (_sx, _sy, _sz), (_sx - math.sin(_sg) * 4096.0, _sy + math.cos(_sg) * 4096.0, _sz), 'bubsci_1', anim=_an, name='decrypt scientist')
+    nid()
+else:
+    for _rx, _ry, _an in ((246.9, 237.3, 'scientist_standing_studying'), (247.4, 239.0, 'scientist_confused_studying, scientist_standing_studying'),
+                          (242.6, 236.4, 'scientist_standing_studying')):
+        K.actor(_cp, _rw(_rx, _ry), _mis, 'bubsci_1', anim=_an, name='decrypt scientist')
 K.actor(CSD['outro'], _rw(256.0, 206.38), _rw(256.0, 212.0), 'bubsci_1', anim='hack_computer, hack_computer', name='decrypt control room scientist')   # (J13 + item 109: typing on the launch console, fingertips mid-keyboard)
 for _rx, _ry in ((238.0, 228.0), (260.0, 228.0)):
     K.actor(CSD['outro'], _rw(_rx, _ry), _rw(_rx, _ry + 8.0), 'alarm1_1', anim='stand_look_about', weapon='107_01_1',
@@ -3134,7 +3262,7 @@ if os.environ.get('SS_FIX1123B_SHED', '1') == '1':          # (fix1123b E2, owne
     _wa, _wb = _wa2, _wa2 + _wn * _SOw._clip('stand_walk_forward')
     _wlist = ', '.join(_wcl + ['stand_walk_forward'] * _wn + ['stand_look_about'] * 12)
     m.add_child(CSD['outro'], T(_wrig, 'EditRigidObj', 'SS decrypt shed guard carrier', *_wp[0], 0.0, 0.0, math.pi / 2, 'lot', 5, False, False, children=[
-        T(nid(), 'ConditionalContainer', 'SS decrypt shed guard', '1', '', '', children=[
+        T(nid(), 'ConditionalContainer', 'SS decrypt shed guard', '0' if DEC2_NEW else '1', '', '', children=[
             T(nid(), 'EditBoneObj', 'SS decrypt shed guard', *_wp[0], 0.0, 0.0, math.pi / 2, False, True, 'alarm1_1', True, '107_01_1', '', _wlist, 1.0, _SOw.BLEND)])]))
     _ = [nid() for _k in range(4)]                         # (the two other phases' ids, burned: no later id shifts)
     print('fix1123b E2: decrypt shed guard = one actor: %s' % _wlist[:160])
@@ -3197,9 +3325,13 @@ m.add_child(LOGIC, T(TUN_AREA, 'AreaActivate', 'SS Jones in the truck tunnel', 2
 UNDER = '(AreaActivate_%d.nActive || AreaActivate_%d.nActive)' % (BELOW, TUN_AREA)
 # (critic rv3: 'a sandstorm with clear air'. The engine's RainEffect as sand read as snow and showed underground (rv4) -> low drifts of sand from Smoke emitters where Jones crosses open ground)
 _dr = []
+# (S7 F4 'dark puffs over the sand', ss-look 11-17, SS_SAND_TINT=1, default OFF until a take: in the originals' alpha-mode Smoke (sprite 3) colour 2.0 = white
+#  smoke / dust, 1.3 = concrete dust, 0.6-1.0 = BLACK smoke, desert dust (2.0, 1.75, 1.44) / (2.0, 1.9, 1.6) at intensity 0.03-0.08 (L2, L5). Ours was darker
+#  than their black smoke -> dark brown blobs. The switch takes L2's tan dust colour and a lighter intensity)
+_SAND_RGB, _SAND_INT = ((2.0, 1.75, 1.44), 0.12) if os.environ.get('SS_SAND_TINT') == '1' else ((0.74, 0.60, 0.42), 0.28)
 for _x, _y in ((87.0, -22.0), (120.0, 12.0), (82.0, 58.0), (150.0, 208.0), (205.0, 248.0), (326.0, 181.0), (352.0, 190.0), (396.0, 196.0), (440.0, 214.0)):
-    _dr.append(_SGS.smoke(nid, 'SS blowing sand', V.U((_x, _y, _bh(_x, _y) + 0.8)), math.pi / 2, -math.pi / 2, 90, 7.0, 0.35, 4.0, 8.0, (0.74, 0.60, 0.42), 4.0, 3.0,
-                          3, 3.2, 0.7, 0.28, 0.0, '', cutoff=130.0, mode=0))
+    _dr.append(_SGS.smoke(nid, 'SS blowing sand', V.U((_x, _y, _bh(_x, _y) + 0.8)), math.pi / 2, -math.pi / 2, 90, 7.0, 0.35, 4.0, 8.0, _SAND_RGB, 4.0, 3.0,
+                          3, 3.2, 0.7, _SAND_INT, 0.0, '', cutoff=130.0, mode=0))
 m.add_child(LOGIC, T(nid(), 'Container', 'SS sand drifts', False, children=_dr))
 for _i in m.find('AmbientArea'):
     if str(m.arg(_i, 15)) in ('sandstorm_wind', 'wind_1', 'car_distant_01,car_distant_02', 'dogs_03,dogs_05,dogs_08'):
@@ -3671,6 +3803,8 @@ if SB.POST_BOOTH is not None:                              # (W7, mark 46: the c
 if SB.GUNROOM and GN.S14B_ON:                            # (S14b decision 91, fix1120 L12 hand port of main 26fb84e: the lobby barricade's sandbags; after the last nid(), before the intro actors are removed: no id shifts)
     _s14b = GN.screen_props(globals())
     print('S14b: lobby barricade %d bags (ids %d-%d), collision box %s in the gun room mesh' % (len(_s14b), _s14b[0], _s14b[-1], GN.SCREEN_BOX))
+if SB.GUNROOM and GN.S14W_ON:                            # (S14 window, orch-2 11-17: the steel window shutter + its latch; after the last nid() like S14b: no id shifts)
+    GN.window_shutter(globals())
 # ============================== fix1120-logic (owner F9 marks 11-20, LEDGER rows L2 L4 L5 L6 L7 L11). ONE block, after the last nid(): no older id shifts.
 # SS_FIX1120L=0 leaves the whole block out.
 if os.environ.get('SS_FIX1120L', '1') == '1':
@@ -3698,7 +3832,10 @@ if os.environ.get('SS_FIX1120L', '1') == '1':
     for _c in m.find('SCamera'):
         if not str(lit(m.byid[_c].args[2])).startswith('SS feed camera ') or m.arg(_c, 5) < -5.0 * 4096:
             continue
-        m.set(_c, 13, 35); m.set(_c, 14, 35); m.set(_c, 15, 30); m.set(_c, 16, 2.0)
+        if _SCAMS.ALL_SOFT:                                # (r14 #1, owner: 'they move, but it does not look like they are moving': the originals' sweep, +-45 deg at
+            m.set(_c, 13, _SCAMS.SWEEP[0]); m.set(_c, 14, _SCAMS.SWEEP[1]); m.set(_c, 15, _SCAMS.SWEEP[2]); m.set(_c, 16, _SCAMS.SWEEP[3])   #  15 deg/s, 3 s pause)
+        else:
+            m.set(_c, 13, 35); m.set(_c, 14, 35); m.set(_c, 15, 30); m.set(_c, 16, 2.0)
         m.set(_c, 20, ('!(%s) && EditVariable_1500.nValue == 0' % POWER_OFF) if m.arg(_c, 4) < 600000.0 else ('!GenericTBA_%d.isFinished && EditVariable_1500.nValue == 0' % SECURITY_PC))
         _fc.append(_c)
     print('fix1120 L5: feed cameras on and sweeping: %s' % _fc)
@@ -4094,7 +4231,17 @@ if F1123_W:
     for _i9 in [i_ for i_ in m.find('EditRigidObj', 'SS pump hut') if str(m.arg(i_, 2)) == 'SS pump hut'] + \
                [i_ for i_ in m.find('AreaActivate', 'SS indoors') if math.hypot(float(m.arg(i_, 3)) / _UM3 - 352.0, float(m.arg(i_, 4)) / _UM3 - 182.0) < 1.0]:
         print('fix1123 W9: removed %d %s %r' % (_i9, m.typ(_i9), m.arg(_i9, 2)))
+        _box9 = m.typ(_i9) == 'AreaActivate'
         m.remove(_i9)
+        if _box9:   # (r3-expr16) the zone's EditVariable still named the removed box; m.remove freed its id and fix1122 C6's nid() -> reuse_id
+            #         gave it to a map ComputerHilight (f1123_1..f1123b_8: 'AreaActivate_2522' = a ComputerHilight, read as 0 in game): drop the term
+            _re9 = re.compile(r'\s*\|\|\s*AreaActivate_%d\.nActive\b|\bAreaActivate_%d\.nActive\s*\|\|\s*' % (_i9, _i9))
+            for _v9 in m.find('EditVariable', 'SS indoors'):
+                for _k9 in (7, 8):
+                    _s9 = _re9.sub('', str(m.arg(_v9, _k9)), count=1)
+                    assert 'AreaActivate_%d.' % _i9 not in _s9, (_v9, _k9, _s9[:120])
+                    m.set(_v9, _k9, _s9)
+                print('fix1123 W9: dropped AreaActivate_%d from EditVariable %d %r' % (_i9, _v9, m.arg(_v9, 2)))
 # ---- end fix1123-world block 1
 # ==== fix1122-story block B (owner 11-22 review of f1120_1, rows C6 C7 C8; worker fix1122-story). Last before the write: new ids only ====
 if os.environ.get('SS_FIX1122_STORY', '1') == '1':
@@ -4128,7 +4275,7 @@ if os.environ.get('SS_FIX1122_STORY', '1') == '1':
             _oa[4 + 4 * _slot] = _Str22(_key); _oa[5 + 4 * _slot] = v(_link); _oa[6 + 4 * _slot] = _Str22(_cond); _oa[7 + 4 * _slot] = _Str22('')
             m.add_text('objectives', _key, _text)
         _pos = lambda i_: tuple(float(lit(m.byid[i_].args[k_])) for k_ in (3, 4, 5))
-        for _tid, _n, _p in [(_lk, 7, _pos(_lk)), (_lk, 7, V.U((78.25, 109.25, 0.31)))] + ([] if _S9 else [(p_, 8, _pos(p_)) for p_ in _papers]):
+        for _tid, _n, _p in ([] if MAP13 else [(_lk, 7, _pos(_lk)), (_lk, 7, V.U((78.25, 109.25, 0.31)))] + ([] if _S9 else [(p_, 8, _pos(p_)) for p_ in _papers])):   # (r13 #9: optional = unmarked secret)
             m.add_child(mapc, T(nid(), 'ComputerHilight', '', *_p, 'StatusMessage_%d.isSendt' % _hint, str(_tid), 'COMPUTER:h_%d.spr' % _n,
                                 'MARKER_NONE', 'MARKER_COLOR_NONE', '', '', -1))
         print('fix1122 C6: optional objectives 7 (key %d, armoury doors %s) and 8 (papers %s), hint %d' % (_lk, _arm, _papers, _hint))
@@ -4187,7 +4334,12 @@ if os.environ.get('SS_FIX1123_STORY', '1') == '1':
     #     a miss, a bullet impact, an explosion or a death cry they only hear keeps them on their talk clip, facing each other. They still fight the moment
     #     they see Jones, are hit, or see a mate fall (ENEMYDETECTION / TAKINGDAMAGE / FRIENDLY_DYING), and on U_ALARM (the chip) as before
     _ev23 = alarmai.C('AIFunction_GetCurrentEventType')
-    _snd23 = alarmai.OR(*[alarmai.EQ(_ev23, 'AIEVENT_' + e_) for e_ in ('GUNSHOT', 'GUNSHOTMISS', 'EXPLOSION')])
+    # (owner 12-09 #10 'the 2 talking soldiers before the elevator sometimes face the wall, depends on alarm state': the list missed the impacts / cries the
+    #  comment promised, and nothing turned them back. Now every heard-only sound keeps the clip, and each IDLE first turns him to his mate (LookAtNode
+    #  on the graph node closest to his facing line), in the calm AND in the alarm. SS_LIFTFACE=0 = the old wrapper)
+    _LF23 = os.environ.get('SS_LIFTFACE', '1') == '1'
+    _snd23 = alarmai.OR(*[alarmai.EQ(_ev23, 'AIEVENT_' + e_) for e_ in (('GUNSHOT', 'GUNSHOTMISS', 'EXPLOSION', 'BULLETIMPACT', 'GROUNDIMPACT', 'DEATH_CRY',
+                                                                         'WOUNDED_CRY', 'FRIENDLY_GUNSHOT', 'GRENADESHOUT') if _LF23 else ('GUNSHOT', 'GUNSHOTMISS', 'EXPLOSION'))])
     _lg23 = []
     for _h, (_gx, _gy, _gg, _clip) in zip(SQUAD_IDS['U machine room'][1][:2], LIFT_GUARDS):
         if _h not in m.byid:
@@ -4198,8 +4350,25 @@ if os.environ.get('SS_FIX1123_STORY', '1') == '1':
         for _st in (_cr23.then if _cr23 is not None else []):
             if getattr(_st, 'name', None) == 'AIFunction_SetHearingRangeFactor':
                 _st.args[0] = _Flt(0.05)
-        m.ai_files[str(_aidr)] = alarmai.compile_ai([alarmai.If(alarmai.AND(_snd23, alarmai.EQ(_UA, 0)),
-                                                                [Call('AIFunction_SetStandActionAnimation', [Str(_clip)]), alarmai.C('AIAction_PlayAnimation', 1, 0)], _b23)], _ver23)
+        _look23 = []
+        if _LF23:
+            _ai23 = next(c_ for c_ in m.byid[_h].args if hasattr(c_, 'args') and lit(c_.args[1]) == 'HumanAI')
+            _gr23, _hp23 = int(lit(_ai23.args[5])), tuple(float(m.arg(_h, k_)) for k_ in (3, 4, 5))
+            _hg23 = float(m.arg(_h, 6))                    # (his heading as placed now = block C1's east / west faces)
+            _fv23 = (-math.sin(_hg23), math.cos(_hg23))
+            _best23 = None
+            for n_ in GRAPHS.get(_gr23, []):
+                _dx, _dy = n_['pos'][0] - _hp23[0], n_['pos'][1] - _hp23[1]; _d = math.hypot(_dx, _dy)
+                if 2 * 4096.0 < _d < 40 * 4096.0 and abs(n_['pos'][2] - _hp23[2]) < 3 * 4096.0:
+                    _ang = math.degrees(math.acos(max(-1.0, min(1.0, (_dx * _fv23[0] + _dy * _fv23[1]) / _d))))
+                    if _best23 is None or _ang < _best23[0]:
+                        _best23 = (_ang, n_['id'], _d / 4096.0)
+            if _best23 and _best23[0] <= 20.0:
+                _look23 = [alarmai.C('AIAction_LookAtNode', int(_best23[1]), 1)]
+            print('owner 12-09 #10: lift guard %d (graph %d) looks at node %s' % (_h, _gr23, ('%d, %.1f deg off his facing, %.1f m' % (_best23[1], _best23[0], _best23[2])) if _look23 else 'NONE (no node within 20 deg: %s)' % (_best23,)))
+        m.ai_files[str(_aidr)] = alarmai.compile_ai(([alarmai.If(alarmai.EQ(_ev23, 'AIEVENT_IDLE'), _look23)] if _look23 else []) +
+                                                    [alarmai.If(alarmai.AND(_snd23, alarmai.EQ(_UA, 0)),
+                                                                _look23 + [Call('AIFunction_SetStandActionAnimation', [Str(_clip)]), alarmai.C('AIAction_PlayAnimation', 1, 0)], _b23)], _ver23)
         _lg23.append((_h, [getattr(s_, 'args', None) for s_ in (_cr23.then if _cr23 is not None else []) if getattr(s_, 'name', None) == 'AIFunction_SetHearingRangeFactor']))
     print('fix1123 S2: lift guards %s deaf to the noise upstairs (hearing 0.05, a heard shot / blast keeps their talk clip while the base below is calm)' % _lg23)
     # --- S7 (V6 V7: 'a man stands inside the wall / door behind Dhari's aide'): the live server-room post nearest the room's door stood ON its jamb
@@ -4248,6 +4417,48 @@ if FIX1123B_RIDGE:
             _rt.args[0] = v(nid())
             m.add_child(_rpar, _rt)
         print('fix1123b R1: intro ridge actors kept as %s' % [lit(t_.args[0]) for _p, t_ in _R1_ACTORS])
+# ---- 12-08 end credits (owner: never overwrite the original game credits or the Patch credits, ours are a separate thing; (notes not published) 5A):
+#      four still shots on our own credit cards appended to the outro CutScene after its last key (the train pulls away, fade to black).
+#      The outro's skip latch, LevelFlow Complete and the stats flow are untouched: Esc on a card ends the outro as before. Last before
+#      the write, new ids only: no other task id shifts (tools/sscredits.py)
+if SS_CREDITS:
+    _crs, _crt, _crn, _crc = sscredits.place(m, nid, T, BK_ST, CSO['cs'], (START[0], START[1]), OK_[-1], atmos.cameras)
+    print('end credits: cards %d (%s) 640 m under the start, %d cameras from %d appended to outro CutScene %d: +%.1f s (outro %.1f s)'
+          % (_crs, sscredits.MODEL, _crn, _crc, CSO['cs'], _crt, sum(k_['dur'] for k_ in OK_) + _crt))
+# ---- end 12-08 end credits
+# ---- owner 12-09 #9 'the gate cutscene shows a guard with a gun who is not there in play (you find 2 different soldiers)': the decrypt cage-gate
+#      shot had two invented 'decrypt post guards' (238, 228) / (260, 228) where no live man stands. They go; the staged copies (shown only while
+#      Jones has never been below, else the live men show) get exact copies of the live U cage + U gate post men: spot, heading, skin, gun.
+#      Last before the write, new ids only. SS_DECPOST=0 = as before
+if os.environ.get('SS_DECPOST', '1') == '1':
+    _dp_old = [i_ for i_ in m.find('EditBoneObj') if str(lit(m.byid[i_].args[2])) == 'SS decrypt post guard']
+    for i_ in _dp_old:
+        m.remove(i_)
+    _dp_new = []
+    _WMOD = (('MINIMI', '131_01_1'), ('SPAS12', '126_01_1'), ('AK47', '107_01_1'))
+    # (r13cut #4, owner 12-09 play-test 2: on the cage camera (eye 238.5, 241.0) the copy of 1270 stood against the gate leaf and the copy of 1268 inside a
+    #  scientist. The two cage copies stand in cutscene-only spots, one each side of the gate (Door 1896, x 244), 1.1 m out from the fence, turned 3/4 to
+    #  the camera, on different clips so they do not loop in step (0.5 / 1.9 m from the live spots; the live men are held back while it runs).
+    #  Only when the live man is still on the spot this was measured on (r13cut renders i4_cage_*). SS_CAGESTAGE=0 = r12)
+    _CAGE13 = {0: ((242.8, 235.8), (242.9, 235.3, 1.10), 'stand_look_about'), 1: ((242.8, 238.6), (242.9, 240.5, 2.05), 'stand')} if os.environ.get('SS_CAGESTAGE', '1') == '1' else {}
+    for _dk in ('U cage', 'U gate post'):
+        for _hk, _h in enumerate(SQUAD_IDS[_dk][1] if _dk in SQUAD_IDS else []):
+            if _h not in m.byid:
+                continue
+            _ha = m.byid[_h].args
+            _hp = tuple(float(lit(_ha[c_])) for c_ in (3, 4, 5)); _hg = float(lit(_ha[6]))
+            _han = 'stand_look_about'
+            _cs = _CAGE13.get(_hk) if _dk == 'U cage' else None
+            if _cs and math.hypot(_hp[0] / 4096.0 - _cs[0][0], _hp[1] / 4096.0 - _cs[0][1]) < 0.3:
+                _hp = (_cs[1][0] * 4096.0, _cs[1][1] * 4096.0, _hp[2]); _hg = _cs[1][2]; _han = _cs[2]
+                print('r13cut #4: cage copy of %d at the cutscene spot (%.1f, %.1f) heading %.2f, %s' % (_h, _cs[1][0], _cs[1][1], _hg, _han))
+            elif _cs:
+                print('r13cut #4: WARNING cage man %d is no longer at (%.1f, %.1f): his copy stays on his spot' % (_h, _cs[0][0], _cs[0][1]))
+            _wm = next((md_ for k_, md_ in _WMOD if k_ in str(lit(_ha[9]))), '107_01_1')
+            _dp_new.append(K.actor(_cp, _hp, (_hp[0] - math.sin(_hg) * 4096.0, _hp[1] + math.cos(_hg) * 4096.0, _hp[2]), str(lit(_ha[7])),
+                                   anim=_han, weapon=_wm, name='decrypt live copy %s %d' % (_dk[2:], _h)))
+    print('owner 12-09 #9: decrypt post guards %s removed, live copies %s' % (_dp_old, _dp_new))
+ssr14.apply(globals())                                     # (r14 #3 alarm button on the wall, #4 no Dragunov on the landing, #6 switch models, #8 ammo copies; new ids only)
 m.write(out, MISSION_ID, FOLDER, 'sandstorm.spr', debug=bool(DEBUG), own_common='common')
 _mj = os.path.join(out, 'meta.json')                        # (tools/cscheck.py SK06: the squads stay live in these cutscenes on purpose)
 _meta = json.load(open(_mj))
@@ -4255,6 +4466,8 @@ _meta['qa'] = {'live_squads_in_cutscenes': {
     'intro': "owner 11-02 round 6: 'the cutscenes must show the real live soldiers' (the CCTV feeds film the live posts; Jones is off)",
     'outro': "owner 11-02 round 6: live soldiers in the cutscenes (the mission is over, Jones is off)",
     'mid': "v4 vehicle-gate cutscene: the satellite shot shows the live reinforcements by their helicopters (Jones is off; the power-cut cut-in still gates its squads)"}}
+if SS_CREDITS:
+    _meta['sscredits'] = sscredits.provenance()             # (12-08 review #7: the card textures are drawn at build time - their fonts, libs, md5s)
 json.dump(_meta, open(_mj, 'w'), indent=1)
 # owner 11-01 'original enemies crouch, peek, dodge and move to cover; ours stand and shoot': the engine's combat AI reads the
 # graphs' cover items from graphs/graphcover<id>.dat (the originals ship them; our generated graphs had none) - tools/graphcover.py
@@ -4393,6 +4606,10 @@ print('sound banks: level %d KB (%d voice lines), common %d KB' % (os.path.getsi
 import ssprune; ssprune.apply(out)                         # (11-07: last, the engine's 600 slot LOD table)
 import ssperf; ssperf.apply(out)                           # (11-13 ss-perf: frame rate - head maps 1024, loose-prop and bush cut-offs, base + sewer shells drawn only near them; SS_PERF=0 off)
 import ssportal; ssportal.apply(out)                       # (S1 11-17 ss-look: arg 12 TRUE on the props sectorcheck finds mis-registered; SS_PORTAL=0 off)
+import sslod; sslod.apply(out)                             # (12-08 v1.8: LOD rows that open a slot nothing draws (LOD-name rows, unplaced families) go: Patch 1.4 asks exactly 10 more names than GOG at load (new rows of its root lod.qvm); cut list -> <out>/sslod.txt; SS_LODSLOT=0 off)
+_lodf = len(__import__('mtp').read(os.path.join(out, 'overlay', 'sandstorm.mtp'))['VNAM']) + 28   # (r14 LOD: the FINAL table, every stage before may run over: Patch 1.4 asks 10 more)
+print('r14 LOD: final table %d of 600 (Patch 1.4 ~%d)' % (_lodf, _lodf + 10))
+assert _lodf + 10 <= 600, ('r14 LOD: final LOD table over the cap on Patch 1.4', _lodf)
 print('Operation Sandstorm built: mission %d | enemies %d | graphs %s | computer %d security %d hinds %s briefcase %s extract %d'
       % (MISSION_ID, ENEMY_COUNT[0], {g: len(n) for g, n in GRAPHS.items()}, COMPUTER, SECURITY_PC, HINDS, CASE, EXTRACT))
 print('objects.qvm %d bytes, %d AI files -> %s' % (os.path.getsize(os.path.join(out, 'objects.qvm')), len(m.ai_files), out))

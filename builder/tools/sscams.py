@@ -231,7 +231,7 @@ def headroom(G, room_m=None, probe=(0.0, 0.67, 1.0), soft=None):
             continue
         g = float(lit(m.byid[i].args[6]))
         f = (-math.sin(g), math.cos(g))
-        rm, pr = (soft if soft and str(lit(m.byid[i].args[7])) == '335_01_1' else (room_m, probe))
+        rm, pr = (soft if soft and str(lit(m.byid[i].args[7])) in SOFT_HOLDERS else (room_m, probe))
         room = []
         for s_ in pr:                                          # (review 116 #4: over the plate, the arm's post and the lens)
             up, dn = atmos._vertical_hits(T, (p[0] + f[0] * s_ * M, p[1] + f[1] * s_ * M, p[2]))
@@ -290,8 +290,17 @@ def one_per_room(G):
 
 MAST_MOVE = {                                                # name: (pole x, y m where it stands, new pole x, y m) - camera and mast together
     'SS feed camera generators': (107.33, 101.94, 105.47, 98.53),   # (G03 fix 2, 11-13: the pole stood in a slope rising 1.5 m a metre, ground 7.4-8.3 at a
-}                                                            #  camera 7.1 m up = buried. 2.5 m downhill + 3 m aside: ground 3.65, 3.5 m of mast shows;
-                                                             #  63 deg off its own feed's axis (eye 1 m in front of the old spot), so not in that shot)
+                                                                     #  camera 7.1 m up = buried. 2.5 m downhill + 3 m aside: ground 3.65, 3.5 m of mast shows;
+                                                                     #  63 deg off its own feed's axis (eye 1 m in front of the old spot), so not in that shot)
+}
+if os.environ.get('SS_MAST_EAST', '0') == '1':          # (merge fix1123b 12-08: default OFF - f1208_5 has its own east block fix (fix1122-world: camera 2.2 m over the slope at its mast))
+    MAST_MOVE['SS feed camera east block'] = (160.38, 173.71, 159.38, 177.21)
+    # (S7 / propaudit look_5 SUNK 701, 11-17: G03 missed it. Camera 2354 (z 6.24) and its
+    #  mast stood INSIDE a cliff (terrain 10.3 at the camera, falling ~2.5 m a metre to
+    #  +x +y): 0 of 68 mast and 0 of 56 camera vertices over the ground. 1 m west + 3.5 m
+    #  north: ground 2.30, 3.9 m of mast shows, terrain >= 2 m under the camera within
+    #  0.6 m; 68 deg off its feed's axis (forward +0.56 x +0.83 y, eye 1 m in front of the
+    #  old spot); nearest AI node 5.8 m, no object within 3 m. No alarm link (Doors container))
 
 
 def mast_move(G):
@@ -326,6 +335,130 @@ SOFT_PLATE = 0.215                                         # m: 335_01_1's wall 
 MAST_DROP = 0.03                                           # m: on a pole cap the 335 holder's foot is 0.157 m under its origin, the cap 0.185 m (review rc7t: 2.8 cm gap)
 
 
+# (owner 12-09 #4 'an alarm above the computer on the ground floor floats on Patch': it is this camera. Patch 1.4 re-textures 335_01_1 (32x32 -> a
+#  256x256 loudspeaker box) and 335_02_1 (other aspect), so the soft holder reads as a siren hanging off the wall. The metal 313 pair is not
+#  re-textured by Patch and its plate is at its origin (the wall face). SS_CAM417_SOFT=1 keeps it soft)
+FORCE_METAL = set() if os.environ.get('SS_CAM417_SOFT') == '1' else {'SS feed camera server desk', 'SS feed camera storeroom', 'SS feed camera shed inside'}   # (+ the two new decrypt shed cameras, owner 12-09 #8)
+# (r13cut #5, owner 12-09 Patch play-test 2: 'cameras floating everywhere, breakable but look bad'. 19 of 26 cameras were on the soft 335 pair, which
+#  Patch 1.4 re-textures into a loudspeaker box; the storeroom mast showed 0.9 m of pole. Now EVERY camera gets
+#  the metal look (313_07_1 / 313_06_1, broken head 335_03_1, its damage factor kept = breakable; underground the dark copy as before) and seat() puts
+#  its plate on the wall behind it (build-time ray from 5 cm in front, at most SEAT_MAX m) or, on a mast, on the pole's face under its top. SS_CAMS_ALLMETAL=0 = as f1209_3)
+ALL_METAL = os.environ.get('SS_CAMS_ALLMETAL', '0') == '1'   # (r14: off - see ALL_SOFT)
+# (r14, owner Patch 1.4 play-test 3: 'the metal camera looks horrible, use the normal camera, the easy one that destroys, with its own textures and its
+#  own broken state'; screenshots 2/3/13/14: the metal plate hung 0.215 m in front of the fix1123 W3 posts, which are set 0.33 m behind the camera for
+#  the SOFT holder's plate (0.215 behind its origin) - r13's metal look put its plate at the origin. Root cause of the Patch loudspeaker look: the VNAMs
+#  335_01_1 / 335_02_1 / 335_03_1 already exist in multiplayer/common, so X.models skipped our copies and the player's common bank won (Patch 1.4
+#  re-textures them). soft_models() copies the three original meshes and their 16 textures (GOG location1/level1 bank, read at build time) under OWN
+#  names ss_cs1_1 / ss_cs2_1 / ss_cs3_1 (+ ss_csd*_1 on a darkened copy underground): no base can swap them. ALL_SOFT: every camera on them, breakable
+#  (damage factor 0.5), originals' sweep. SS_CAMS_ALLSOFT=0 = f1209_5 (metal look))
+ALL_SOFT = os.environ.get('SS_CAMS_ALLSOFT', '1') == '1' and not ALL_METAL
+SOFT_COPY = {'335_01_1': 'ss_cs1_1', '335_02_1': 'ss_cs2_1', '335_03_1': 'ss_cs3_1'}
+DARK_COPY = {'335_01_1': 'ss_csd1_1', '335_02_1': 'ss_csd2_1', '335_03_1': 'ss_csd3_1'}
+SOFT_HOLDERS = {'335_01_1', 'ss_cs1_1', 'ss_csd1_1'}
+DARK_TONE = 0.32                                           # (as ssgun.dark_camera: a camera without its own lightmap draws full bright in a dark room)
+UNDER_Z = -8.0                                             # m: under this a camera is underground (the dark copy)
+SWEEP = (45, 45, 15, 3.0)                                  # args 13-16: left / right degrees, speed (Int16: schemacheck arg-kind), pause s (the originals' most common: L11 / L13 / L21)
+SWEEP_MAX = 60                                           # a wider side is cut to this (180 / 120 degree sweeps turned the head into its own wall)
+
+
+def soft_models(ovl, level='sandstorm', src_level=('location1', 'level1')):
+    """r14: the original soft camera (holder, head, broken head) copied whole under own names, with its own 16 textures under own names (ssc_<name>),
+    plus a darkened set (ssd_<name>) for underground. Magic vertices stay (SCamera needs the lens points). After _VLIB.install / ssgun.dark_camera"""
+    import ilff, altex, mtp, prefab
+    lv = prefab.Level(os.path.join(prefab.GAME, 'MISSIONS', *src_level))
+    pm, pt, pmd = os.path.join(ovl, level + '.mtp'), os.path.join(ovl, 'textures', level + '.res'), os.path.join(ovl, 'models', level + '.res')
+    m = mtp.read(pm)
+    if any(n in m['VNAM'] for n in list(SOFT_COPY.values()) + list(DARK_COPY.values())):
+        print('sscams: soft_models: already there'); return
+    form, ch, hdr = ilff.read(open(pt, 'rb').read())
+    mform, mch, mhdr = ilff.read(open(pmd, 'rb').read())
+    gtt = {}
+    for pre, tone in (('ssc_', 1.0), ('ssd_', DARK_TONE)):
+        for src in SOFT_COPY:
+            for t in lv.find_vnam(src).entry(src)[1]:
+                nm = pre + t
+                if nm in gtt:
+                    continue
+                b = lv.find_resource('LOCAL:textures/%s.tex' % t, 'textures')[1]
+                if tone != 1.0:
+                    rgb, al, _ = altex.read(b)
+                    b = altex.write_like(b, rgb * tone, al)
+                ch.append((b'NAME', ('LOCAL:textures/%s.tex' % nm).encode('latin1') + bytes(1), 4))
+                ch.append((b'BODY', b, 4))
+                m['TEXF'].append(nm)
+                m['GTT'].append([len(m['TEXF']) - 1, -1])
+                gtt[nm] = len(m['GTT']) - 1
+    for names, pre in ((SOFT_COPY, 'ssc_'), (DARK_COPY, 'ssd_')):
+        for src, nm in names.items():
+            mefn, texs = lv.find_vnam(src).entry(src)
+            mch.append((b'NAME', ('LOCAL:models/%s.mef' % nm).encode('latin1') + bytes(1), 4))
+            mch.append((b'BODY', lv.find_resource('LOCAL:models/%s.mef' % mefn, 'models')[1], 4))
+            m['MODS'].append(nm)
+            m['VNAM'].append(nm)
+            m['INST'].append([len(m['MODS']) - 1, [gtt[pre + t] for t in texs]])
+    for path, blob in ((pt, ilff.write(form, ch, hdr[1] or 4)), (pmd, ilff.write(mform, mch, mhdr[1] or 4)), (pm, mtp.write(m))):
+        tmp = path + '.sc.tmp'
+        open(tmp, 'wb').write(blob)
+        os.replace(tmp, path)
+    print('sscams: soft camera copies %s + dark %s, %d textures from %s' % (list(SOFT_COPY.values()), list(DARK_COPY.values()), len(gtt), '/'.join(src_level)))
+SEAT_MAX = 2.0                                             # m: a wall farther behind than this = the camera is left where it is
+POLE_FACE = 0.125                                          # m: ss_pole_1 is 0.24 m square: the plate 5 mm off its face
+POLE_OVER = 0.30                                           # m: the pole's top over the camera's origin (the 313 plate reaches +0.206)
+POLE_H = 8.0                                               # m: ss_pole_1's height
+# the r13cut offline table (scenecheck render triangles of f1209_3; the build's collision may differ by a few cm): name / map id -> (x, y) m
+SEAT_EXPECT = {'SS feed camera generators': (105.467, 98.528), 'SS feed camera sewer hut': (61.189, 134.442), 'SS feed camera east block': (160.745, 174.252),
+               'SS feed camera missile': (236.000, 255.995), 'SS feed camera control room': (256.000, 197.005), 'SS feed camera laptop': (175.076, 191.009),
+               'SS feed camera lift room': (158.520, 232.900), 'SS feed camera server desk': (48.452, 240.396), 'SS feed camera shed inside': (163.695, 240.238),
+               3598: (75.171, 115.689), 3497: (121.613, 106.428), 3496: (120.275, 89.569), 3495: (205.539, 35.556), 3214: (131.306, 298.709),
+               3213: (98.714, 242.007), 3212: (48.843, 249.921), 3210: (146.157, 107.459), 3209: (164.279, 89.713), 2913: (159.141, 61.623),
+               3933: (85.802, 64.554), 3736: (63.098, 114.023)}
+
+
+def pole_face(cam_u, gamma, pole_xy_u):
+    """the camera's origin on the face of its pole (units): pole axis + forward x POLE_FACE, the camera's own height"""
+    return (pole_xy_u[0] - math.sin(gamma) * POLE_FACE * M, pole_xy_u[1] + math.cos(gamma) * POLE_FACE * M, cam_u[2])
+
+
+def seat(G):
+    """r13cut #5: after headroom() (so a camera lowered under an eave is seated at its final height). A camera on a mast: its plate on the pole's face,
+    the pole raised or lowered so its top stands POLE_OVER over the camera. Any other camera: a ray back from 5 cm in front of it; a wall within
+    SEAT_MAX behind its origin -> the origin (= the 313 plate) on that wall face. Prints the offline expectation beside each result"""
+    from qast import lit
+    m, K = G['m'], G['K']
+    T = np.asarray(K._tris()[0], float)
+    poles = [r for r in m.find('EditRigidObj') if str(lit(m.byid[r].args[9])).lower() == 'ss_pole_1']
+    out = []
+    for i in m.find('SCamera'):
+        a = m.byid[i].args
+        nm = str(lit(a[2]))
+        p = np.array([float(lit(a[k])) for k in (3, 4, 5)]); g = float(lit(a[6]))
+        f = np.array([-math.sin(g), math.cos(g), 0.0])
+        pl = [r for r in poles if math.hypot(float(lit(m.byid[r].args[3])) - p[0], float(lit(m.byid[r].args[4])) - p[1]) < 0.3 * M]
+        if pl:
+            r = pl[0]
+            q = pole_face(p, g, (float(lit(m.byid[r].args[3])), float(lit(m.byid[r].args[4]))))
+            m.set(i, 3, float(q[0])); m.set(i, 4, float(q[1]))
+            z0 = float(lit(m.byid[r].args[5]))
+            m.set(r, 5, float(p[2] + (POLE_OVER - POLE_H) * M))
+            out.append((i, nm, 'mast: plate on the pole face, pole top %.2f over it (foot %+.2f m)' % (POLE_OVER, (p[2] + (POLE_OVER - POLE_H) * M - z0) / M)))
+            continue
+        h = ray(T, p + f * 0.05 * M, -f, (SEAT_MAX + 0.05) * M)   # (from 5 cm in front: a plate sunk up to 5 cm into its wall (3211: 3 cm) comes out onto the face)
+        if h is None:
+            out.append((i, nm, 'no wall within %.1f m behind: left' % SEAT_MAX)); continue
+        d = h / M - 0.05
+        q = p - f * (d - 0.005) * M
+        ex = SEAT_EXPECT.get(nm) if nm else SEAT_EXPECT.get(i)
+        if ex and math.hypot(q[0] / M - ex[0], q[1] / M - ex[1]) > 0.05:   # (review r13: the ray hits COLLISION faces; where they differ from the drawn wall by > 5 cm
+            print('sscams: seat %d %r: collision face %.2f m off the drawn one: the drawn face (offline table) wins' % (i, nm, math.hypot(q[0] / M - ex[0], q[1] / M - ex[1])))
+            q = np.array([ex[0] * M, ex[1] * M, q[2]])           #  (sewer hut 0.21 m inside the visible wall, generators / east block 0.12 m short), the drawn face wins)
+        m.set(i, 3, float(q[0])); m.set(i, 4, float(q[1]))
+        out.append((i, nm, 'wall %.2f m behind -> plate at (%.3f, %.3f, %.2f)%s' % (d, q[0] / M, q[1] / M, q[2] / M,
+                                                                                   ' (offline %.3f, %.3f: %.2f m off)' % (ex[0], ex[1], math.hypot(q[0] / M - ex[0], q[1] / M - ex[1])) if ex else '')))
+    for i, nm, s in out:
+        print('sscams: seat %d %r: %s' % (i, nm or 'map camera', s))
+    return out
+
+
 def stock_models(G):
     from qast import lit
     m = G['m']
@@ -335,6 +468,36 @@ def stock_models(G):
     for i in m.find('SCamera'):
         a = m.byid[i].args
         p = [float(lit(a[k])) for k in (3, 4, 5)]; g = float(lit(a[6]))
+        if ALL_SOFT:                                           # (r14: every camera = the original soft camera on our own copies, breakable, originals' sweep)
+            if str(lit(a[7])) not in SOFT_HOLDERS:             # (the plate shift once only: its wall is 0.215 m behind the soft holder's origin)
+                m.set(i, 3, p[0] - math.sin(g) * SOFT_PLATE * M); m.set(i, 4, p[1] + math.cos(g) * SOFT_PLATE * M)
+                if any(np.hypot(p[0] - q[0], p[1] - q[1]) < 0.3 * M for q in masts):
+                    m.set(i, 5, p[2] - MAST_DROP * M)
+            cp = DARK_COPY if p[2] < UNDER_Z * M else SOFT_COPY
+            for k, md in ((7, cp['335_01_1']), (11, cp['335_02_1']), (12, cp['335_03_1'])):
+                m.set(i, k, md)
+            m.set(i, 21, 0.5)
+            sw = [float(lit(a[k])) for k in (13, 14, 15, 16)]
+            if sw[0] + sw[1] < 1.0:
+                sw[0], sw[1] = SWEEP[0], SWEEP[1]
+            m.set(i, 13, int(min(sw[0], SWEEP_MAX))); m.set(i, 14, int(min(sw[1], SWEEP_MAX))); m.set(i, 15, int(SWEEP[2])); m.set(i, 16, float(max(sw[3], SWEEP[3])))
+            (dark if cp is DARK_COPY else soft).append(i)
+            continue
+        if ALL_METAL:                                         # (r13cut #5: every camera on the metal look; seat() puts its plate on the wall / pole face)
+            if p[2] < -8.0 * M and gun:                        # (underground: ssgun's dark copy of the same metal mesh, owner 83)
+                for k, md in ((7, 'ss_cam7_1'), (11, 'ss_cam6_1'), (12, 'ss_cam6_1')):
+                    m.set(i, k, md)
+                dark.append(i)
+            else:
+                for k, md in ((7, '313_07_1'), (11, '313_06_1'), (12, '335_03_1')):
+                    m.set(i, k, md)
+                metal.append(i)
+            continue
+        if str(lit(a[2])) in FORCE_METAL:                     # (owner 12-09 #4: the metal LOOK only - plate at the origin = on the wall face, no 0.215 m
+            for k, md in ((7, '313_07_1'), (11, '313_06_1'), (12, '335_03_1')):   #  shift; its damage factor stays (review: arg 21 = 50 would make it
+                m.set(i, k, md)                                #  unbreakable) and so does the broken head a bullet swaps in)
+            metal.append(i)
+            continue
         if float(lit(a[21])) < 1.0:
             if str(lit(a[7])) != '335_01_1':                     # (review rc7t #4: the plate shift once only)
                 m.set(i, 3, p[0] - math.sin(g) * SOFT_PLATE * M); m.set(i, 4, p[1] + math.cos(g) * SOFT_PLATE * M)
@@ -355,7 +518,9 @@ def stock_models(G):
     return soft, metal, dark
 
 
-CAM_LOD = {'ss_cam7_1': '313_07_1', 'ss_cam6_1': '313_06_1', '335_01_1': '335_01_1', '335_02_1': '335_02_1', '313_07_1': '313_07_1', '313_06_1': '313_06_1'}   # the dark camera meshes (tools/ssgun.dark_cameras) -> the map camera whose LOD row they take
+CAM_LOD = {'ss_cs1_1': '335_01_1', 'ss_cs2_1': '335_02_1', 'ss_cs3_1': '335_03_1', 'ss_csd1_1': '335_01_1', 'ss_csd2_1': '335_02_1', 'ss_csd3_1': '335_03_1',   # (r14 soft copies)
+           'ss_btl1_1': '262_01_1', 'ss_btl2_1': '262_02_1', 'ss_bta1_1': '262_01_1', 'ss_bta2_1': '262_02_1',   # (r14 own switch models, tools/ssr14.py)
+           'ss_cam7_1': '313_07_1', 'ss_cam6_1': '313_06_1', '335_01_1': '335_01_1', '335_02_1': '335_02_1', '313_07_1': '313_07_1', '313_06_1': '313_06_1'}   # the dark camera meshes (tools/ssgun.dark_cameras) -> the map camera whose LOD row they take
 
 
 def lod(G):
@@ -376,6 +541,8 @@ def lod(G):
     gl = lodfix.read(os.path.join(lodfix.GAME, 'lod.qvm'))[2]
     out = []
     for dst, src in CAM_LOD.items():
+        if ALL_SOFT and dst.startswith(('335_', '313_', 'ss_cam')):   # (review r14 #4: no camera uses these any more; an overlay row = a LOD slot on every base)
+            continue
         if dst in have:
             continue
         v = have.get(src) or gl.get(src)
@@ -425,7 +592,7 @@ def spread(G):
             mv = SPREAD - along if along > 0.05 else SPREAD
             n = p.copy(); n[:2] += t * s * mv * M
             f = np.array([-math.sin(g), math.cos(g), 0.0])
-            back = SOFT_PLATE if str(lit(m.byid[i].args[7])) == '335_01_1' else 0.0   # (review rc7t #1: the soft holder's wall is 0.215 m behind its origin)
+            back = SOFT_PLATE if str(lit(m.byid[i].args[7])) in SOFT_HOLDERS else 0.0   # (review rc7t #1: the soft holder's wall is 0.215 m behind its origin)
             h = ray(T, n + f * 0.3 * M, -f, (0.6 + back) * M)
             if h is None or not (0.15 + back) * M <= h <= (0.45 + back) * M:
                 print('sscams: spread: camera %d %r %.2f m from %d: no wall %.2f m along, left' % (i, nm, d, cams[a][0], mv)); continue
@@ -445,6 +612,8 @@ def apply(G):
             mast_move(G)                                         # (before the plate shift: its table holds the pole spots)
             stock_models(G)
             headroom(G, soft=(0.45, (-0.2, 0.0, 0.3, 0.6, 0.8)))  # (the stock soft head stands 0.33 m over its pivot, 0.42 m over the camera's origin; probe plate to past the lens)
+            if ALL_METAL:
+                seat(G)                                          # (r13cut #5: plates on the wall / pole face, at the height headroom() left)
         else:
             headroom(G)
         hide_in_feeds(G)

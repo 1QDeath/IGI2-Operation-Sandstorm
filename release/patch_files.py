@@ -8,7 +8,7 @@ IGI2HD.asi + hd, language-folder intro pictures, backups, logs, savegames, profi
 import hashlib, json, os, re
 
 LIVE = r'C:\Users\1qdeath\Games\IGI2\app'
-PRE = r'C:\Users\1qdeath\Games\IGI2\app-backup-before-patch'
+PRE = r'C:\Users\1qdeath\Games\IGI2\_archive\app-backup-before-patch'
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.dirname(os.path.abspath(__file__))
 PATCH_VERSION_OF = {                              # files we changed after Patch: where Patch's own version is kept

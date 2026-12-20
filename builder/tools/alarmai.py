@@ -373,7 +373,8 @@ class Hunt:
         return out
 
     # ---- build everything
-    def build(s, exclude=(), only_alarmed=True, open_vars=(), gf='GAME_FREQUENCY', cry_alarm=True, hold=(), loud_alarm=False, react_fight=(), fight_gate=False, engage='HoldArea'):
+    def build(s, exclude=(), only_alarmed=True, open_vars=(), gf='GAME_FREQUENCY', cry_alarm=True, hold=(), loud_alarm=False, react_fight=(), fight_gate=False, engage='HoldArea',
+              death_cover=None, dead_hold=False, noise_m=None, max_per_zone=None, noise_latch=None, button_reach_m=None):
         """squads = every Offensive AISquad with an AlarmControl (only_alarmed) on a real graph, minus `exclude`.
         open_vars: EditVariable ids whose doors open with the alarm (their door nodes count as passable)
         cry_alarm=False (Cedar 10-31, owner 'kill one and 100 come'): a DEATH_CRY only sends the squad to search, no man-down
@@ -381,7 +382,16 @@ class Hunt:
         hold: squad ids that keep their alarm button + body / backup reactions but do NOT join the hunt (on the alarm they
         take cover at their post, the engine default - Cedar 10-31: only the response squads come)
         loud_alarm (Sandstorm 11-06, owner 64): a squad that hears a shot or a blast, is hit, or sees a body or a friend dying raises the alarm in ANY state until the alarm is on;
-        the old branches only took a body in Idle / Move / Patrol, so a squad already searching or in Danger never reported, and nothing loud ever did"""
+        the old branches only took a body in Idle / Move / Patrol, so a squad already searching or in Danger never reported, and nothing loud ever did
+        death_cover (N8 first cut, ss-life 11-17; None = follow fight_gate): a squad in Idle / Move / Patrol that sees or hears a friend die goes to DANGER (the engine's
+        own cover: every man takes the nearest free cover within 10 m from the danger, kneels or sweeps; Danger's timeout then moves them: hunt, or the default's
+        MoveSearchInDirection) instead of SearchArea (a walk in the open). That is the originals' answer, COMMON squaddefault Offensive SD:26-30
+        dead_hold (N15 ss-life 11-17, default off): once Jones is dead every hunting squad holds its area (HoldArea, the state fight_gate / engage uses) on its next
+        event and gets no further order. Without it the hunt zone that holds his body stays active, so squads keep being sent to its two nodes every phase_s and
+        walk to and fro across the body under the death camera (ss_full2 9:20, ss_full3 10:44). No task id; the reader HumanPlayer_0.isDead is new in a squad
+        script (no original ai script reads HumanPlayer; objects.qvm conditions do): prove it in an A/B take before it ships"""
+        death_cover = fight_gate if death_cover is None else death_cover
+        grief = ST('Danger') if death_cover else ST('SearchArea')
         from mission_lib import T
         from qast import lit
         M = s.M
@@ -455,7 +465,7 @@ class Hunt:
             elif gg is None:
                 print('alarmai: WARNING alarm switch %d is not within 3 m of any AI graph node - no squad can press it' % sw)
         s.SWITCH_GRAPH = sw_graph
-        for q in sqs:
+        for q in sqs:                                       # pass 1: every squad's zone chain (r13: before any script, so a zone can be capped)
             g = q['graph']
             byid = {n['id']: n for n in s.G[g]}
             reach = sorted(i for i, d in q['dist'].items() if d <= s.reach * M)
@@ -474,6 +484,19 @@ class Hunt:
             if q['sid'] in hold:                            # (a post squad: no zone moves, ALARMON -> default Danger)
                 chain = []
             q['zones'] = chain
+        if max_per_zone:                                    # (Sandstorm owner 12-09 r13 #7: more men answer, but each zone is hunted by its max_per_zone NEAREST
+            sent = {}                                       #  squads (path distance to the zone's entry node): a hard cap on squads pathing at once - the
+            for q in sqs:                                   #  fg4 / gf2 history: the path pool fell to 19 of 8192 when every squad searched at once)
+                for zid, a, b in q['zones']:
+                    sent.setdefault(zid, []).append((q['dist'].get(a, 1e18), q['sid']))
+            keep = {zid: {sid for d_, sid in sorted(v)[:max_per_zone]} for zid, v in sent.items()}
+            for q in sqs:
+                q['zones'] = [z_ for z_ in q['zones'] if q['sid'] in keep[z_[0]]]
+            s.report.append('max_per_zone %d: %d zones, %d squad-zone orders (was %d)' % (max_per_zone, len(sent), sum(len(v_) for v_ in keep.values()),
+                                                                                          sum(len(v_) for v_ in sent.values())))
+        for q in sqs:                                       # pass 2: the scripts
+            g = q['graph']
+            chain = q['zones']
             hunt = [C('AISquad_DefaultHandler')]
             for zid, a, b in reversed(chain):
                 hunt = [If(E('AreaActivate_%d.nActive' % zid),
@@ -484,7 +507,7 @@ class Hunt:
                           hunt, [C('AISquad_DefaultHandler')])]
             if not cry_alarm:                               # (a death cry: the squad searches, nobody runs to the button)
                 cry_branch = [If(AND(EQ(SQ_E, EV('DEATH_CRY')), _in(SQ_S, ST('Idle'), ST('Move'), ST('Patrol'))),
-                                 [C('AISquad_SwitchState', ST('SearchArea'), 'AIVoice_SearchArea')], cry_branch)]
+                                 [C('AISquad_SwitchState', grief, 'AIVoice_TakeCover' if death_cover else 'AIVoice_SearchArea')], cry_branch)]
             script = [If(_in(SQ_E, EV('BACKUP_REQUEST'), EV('DESTROYED_CAMERA')),
                          [If(AND(_in(SQ_S, ST('Idle'), ST('Move'), ST('Patrol'), ST('Danger')), Not(C('AISquad_ReceiverHasTarget'))),
                              [C('AISquad_PlaySoundAtReceiversPos', 'AIVoice_HurryUp'),
@@ -493,7 +516,7 @@ class Hunt:
                                  _in(SQ_S, ST('Idle'), ST('Move'), ST('Patrol'))),
                              [C('AISquad_PlaySoundAtReceiversPos', 'AIVoice_ManDown'),
                               C('AISquad_TriggerEvent', EV('DISTRESSCALL'), int(s.distress)),
-                              C('AISquad_SwitchState', ST('SearchArea')), C('AISquad_TriggerAlarm')],
+                              C('AISquad_SwitchState', grief), C('AISquad_TriggerAlarm')],
                              cry_branch)])]
             if q['sid'] in react_fight:                     # (S16 ss-life 11-15 'he kills one and the others do not react': men who came for Jones do not 'search the area'
                 script = [If(AND(_in(SQ_E, *[EV(e_) for e_ in ('FRIENDLY_DYING', 'DEATH_CRY', 'FRIENDLYDETECTION', 'TAKINGDAMAGE', 'GUNSHOT', 'GUNSHOTMISS')]),   #  after a death:
@@ -504,24 +527,6 @@ class Hunt:
                 script = [If(AND(ALARM, EQ(SQ_S, ST('Move')), C('AISquad_HasTarget'),        #  the hunt re-ordered MoveToNode over the fight. A moving squad under fire
                                  _in(SQ_E, EV('ENEMYDETECTION'), EV('TAKINGDAMAGE'), EV('GUNSHOTMISS'), EV('SEENSOMETHING'))),   #  holds its area (the originals' L15 701 / L32 704 call)
                              [C('AISquad_PlaySoundAtReceiversPos', 'AIVoice_Engaging'), C('AISquad_SwitchState', ST(engage)), C('AISquad_TriggerAlarm')], script)]
-            if loud_alarm:
-                # (fg4, gf2: the path pool fell to 19 of 8192 on the first rifle shots: a DISTRESSCALL per shot heard sent every squad around searching at once. Only a body calls the others; a noise just sends one man to the button)
-                script = [If(AND(Not(ALARM), _in(SQ_E, EV('FRIENDLYDETECTION'), EV('FRIENDLY_DYING'))),
-                             [C('AISquad_PlaySoundAtReceiversPos', 'AIVoice_RaiseAlarm'), C('AISquad_TriggerEvent', EV('DISTRESSCALL'), int(s.distress)), C('AISquad_TriggerAlarm')]),
-                          If(AND(Not(ALARM), _in(SQ_E, *[EV(e_) for e_ in ('EXPLOSION', 'GUNSHOT', 'GUNSHOTMISS', 'FRIENDLY_GUNSHOT', 'TAKINGDAMAGE', 'GRENADELAND')])),
-                             ([C('AISquad_TriggerEvent', EV('DISTRESSCALL'), int(s.distress))] if os.environ.get('SS_SHOTCALL') else []) + [C('AISquad_TriggerAlarm')])] + script
-            if os.environ.get('ALARMAI_TRACE'):           # debug: breakpoints on 0x4a5310 (every event) / 0x4a5290 (hunt branch)
-                script[0:0] = [C('AISquad_GetEventSpecificInt32'), If(ALARM, [C('AISquad_GetCurrentPatrolID')])]
-                if chain:
-                    script.insert(2, If(OR(*[E('AreaActivate_%d.nActive' % z_[0]) for z_ in chain] + [Int(0)]),
-                                        [C('AISquad_GetDistanceToEvent')]))
-            s.m.ai_files['Squad_%d' % q['sid']] = compile_ai(script)
-            for mm in q['mem']:                             # soldiers: backup call on sight; in the alarm IDLE goes to the squad
-                key = str(mm['aid'])
-                old = s.m.ai_files.get(key)
-                if not isinstance(old, (bytes, bytearray)):
-                    continue
-                s.m.ai_files[key] = s.soldier(bytes(old))
             best = None                                     # alarm switch: the nearest reachable on this squad's graph
             pre = s._dist(g, q['home'], s.locked_pre) if s.switches else {}   # (with the doors as they are before the alarm)
             for sw, p in s.switches:
@@ -535,8 +540,39 @@ class Hunt:
                 if math.hypot(n['pos'][0] - p[0], n['pos'][1] - p[1]) > 3.0 * M or abs(n['pos'][2] - p[2]) > 2.5 * M:
                     continue
                 d = pre.get(n['id'])
-                if d is not None and d <= s.reach * M and (best is None or d < best[1]):
+                if d is not None and d <= (button_reach_m or s.reach) * M and (best is None or d < best[1]):   # (r13 review: a wider hunt reach must not send men 90 m to a button)
                     best = (sw, d)
+            # (Sandstorm owner 12-09 #2 'I fire a loud gun and they run AWAY': every squad that heard a shot sent its nearest man to its wall button,
+            #  25-48 m off, half of a 2-man squad. noise_m: only a squad whose own alarm button (AISquad arg 5) is within noise_m by path presses it on a NOISE;
+            #  the rest fall through to the engine default (MoveSearchInDirection towards the shot). None = as before (Sirocco))
+            own_btn = noise_m is None or (best is not None and best[1] <= noise_m * M)   # (review 12-09: the button it REALLY runs to, by path, doors as before the alarm)
+            if loud_alarm:
+                # (fg4, gf2: the path pool fell to 19 of 8192 on the first rifle shots: a DISTRESSCALL per shot heard sent every squad around searching at once. Only a body calls the others; a noise just sends one man to the button)
+                script = [If(AND(Not(ALARM), _in(SQ_E, EV('FRIENDLYDETECTION'), EV('FRIENDLY_DYING'))),
+                             [C('AISquad_PlaySoundAtReceiversPos', 'AIVoice_RaiseAlarm'), C('AISquad_TriggerEvent', EV('DISTRESSCALL'), int(s.distress)), C('AISquad_TriggerAlarm')]),
+                          If(AND(Not(ALARM), _in(SQ_E, *[EV(e_) for e_ in ('EXPLOSION', 'GUNSHOT', 'GUNSHOTMISS', 'FRIENDLY_GUNSHOT', 'TAKINGDAMAGE', 'GRENADELAND')])),
+                             ([C('AISquad_TriggerEvent', EV('DISTRESSCALL'), int(s.distress))] if os.environ.get('SS_SHOTCALL') else []) + [C('AISquad_TriggerAlarm')])] + script
+                if not own_btn:                             # (owner 12-09 #2: the noise branch without the button run)
+                    script = [script[0]] + script[2:]
+                    if noise_latch:                         # (r13 #7: ... but the noise is not lost: noise_latch = (latch, recent) EditVariables: the first noise starts
+                        nl, nr = ('EditVariable_%d.nValue' % v_ for v_ in noise_latch)   #  the latch (0 -> 1, its rule counts it up), every noise winds 'recent' to -2 s;
+                        script.insert(1, If(AND(Not(ALARM), _in(SQ_E, *[EV(e_) for e_ in ('EXPLOSION', 'GUNSHOT', 'GUNSHOTMISS', 'FRIENDLY_GUNSHOT', 'TAKINGDAMAGE', 'GRENADELAND')])),
+                                            [If(EQ(nl, 0), [Bin('=', E(nl), E(1))]), Bin('=', E(nr), Bin('-', E(0), E(60)))]))   #  the mission fires the alarm on latch >= N s AND recent < 0
+                    s.report.append('%s (squad %d): no button within %.0f m - a noise sends it towards the shot, not to a button' % (q['name'], q['sid'], noise_m))
+            if dead_hold:                                   # (N15: Jones is dead: hold where you are, no hunt order, no search walk over his body)
+                script = [If(E('HumanPlayer_0.isDead'), [If(Not(EQ(SQ_S, ST('HoldArea'))), [C('AISquad_SwitchState', ST('HoldArea'))])], script)]
+            if os.environ.get('ALARMAI_TRACE'):           # debug: breakpoints on 0x4a5310 (every event) / 0x4a5290 (hunt branch)
+                script[0:0] = [C('AISquad_GetEventSpecificInt32'), If(ALARM, [C('AISquad_GetCurrentPatrolID')])]
+                if chain:
+                    script.insert(2, If(OR(*[E('AreaActivate_%d.nActive' % z_[0]) for z_ in chain] + [Int(0)]),
+                                        [C('AISquad_GetDistanceToEvent')]))
+            s.m.ai_files['Squad_%d' % q['sid']] = compile_ai(script)
+            for mm in q['mem']:                             # soldiers: backup call on sight; in the alarm IDLE goes to the squad
+                key = str(mm['aid'])
+                old = s.m.ai_files.get(key)
+                if not isinstance(old, (bytes, bytearray)):
+                    continue
+                s.m.ai_files[key] = s.soldier(bytes(old))
             if best:
                 s.m.set(q['sid'], 5, best[0])
                 n_sw += 1

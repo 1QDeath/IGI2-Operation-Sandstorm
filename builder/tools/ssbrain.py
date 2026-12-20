@@ -18,9 +18,9 @@ from igiqvm import Call, Int, Ident
 from alarmai import decompile_ai, compile_ai, to_text, If, Bin
 
 BRAIN = os.environ.get('SS_BRAIN', '1') == '1'
-COMBAT = (60, 150)            # (cone alpha deg, length m) - the originals' commonest pair with the 150 m range (L11-L36 census)
-INVESTIGATE = (45, 150)
-ACC_RANGE = 150
+COMBAT = (60, 100)            # (cone alpha deg, length m) - owner 12-09 #6 'middle difficulty': 150 m was 2x the originals' NORMAL types (COMMON/ai/settings.qvm:
+INVESTIGATE = (60, 70)        #  C2/C3 normal combat 45 deg / 70 m, investigate 60-80 deg / 40 m); the 11-13 census leaned on snipers. Between the two now.
+ACC_RANGE = 120               #  (originals' NORMAL max range 120 m; was 150)
 BACKUP_M = 45
 SKIP_SQUADS = ('U scientists',)
 NO_BACKUP = ('U gun room crew',)      # (review 11-13: the gun fight's event pool (gun_ai, 0x16bbf4) - no new backup calls beside the M2HB)
@@ -125,7 +125,7 @@ def selftest():
         t = to_text(decompile_ai(out)[1])
         assert 'SetCombatViewCone1Length(' in t and 'SetInvestigateViewCone1Length(' in t and 'CallForBackup(45)' in t and transform(out)[1] == [], (did, t)
     t = to_text(decompile_ai(transform(aiscript.sentry(None))[0])[1])
-    assert 'SetCombatViewCone1Length(150)' in t and 'SetAccuracyMaxRange(150)' in t, t
+    assert 'SetCombatViewCone1Length(%d)' % COMBAT[1] in t and 'SetAccuracyMaxRange(%d)' % ACC_RANGE in t, t
     print('ssbrain selftest ok')
 
 

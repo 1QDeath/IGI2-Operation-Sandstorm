@@ -525,15 +525,16 @@ AK, AKG, MG, SG, MAC, T64, HK, JH = ['AK47'], ['AK47', 'GRENADE'], ['MINIMI'], [
 WEST, EAST, NORTH, SOUTH = face(-1, 0), face(1, 0), face(0, 1), face(0, -1)
 # (mess check 11-05: guard_in_back_of_truck carries a root offset: the sitters stood through the wall, only shadows and hands in the room; no seated clip in play)
 TALK1, TALK2, SIT, SLEEP, WORK, LOOK = 'stand_talk1', 'stand_talk2', 'stand_talk1', 'jones_sits_against_wall', 'scientist_kneeling_consolework', None
+# (owner 12-09 #5: role-based guns - no shotgun / SMG on the yard, deck, cage and walks; close-quarters guns stay in the rooms)
 # key: (type, hold at post in the alert, [(x, y, z rel F, facing, clip, weapons)])
 POSTS = {
     'U road post': ('T', True, [(204.2, 224.6, 0.0, WEST, LOOK, MG), (204.2, 226.0, 0.0, face(3.3, -0.8), TALK2, AKG), (207.5, 225.2, 0.0, face(-3.3, 0.8), TALK1, AK)]),   # (ss-life 11-15 L9: one watches the road at the bags, two talk behind him; 1230 used to talk to 1228's back)
-    'U motor pool': ('N', False, [(185.91, 212.45, 0.0, NORTH, WORK, AK), (191.0, 210.6, 0.0, SOUTH, TALK1, T64), (191.0, 208.8, 0.0, NORTH, TALK2, SG)]),
-    'U deck west': ('T', True, [(219.3, 232.8, DK, WEST, LOOK, AKG), (220.0, 216.8, DK, WEST, LOOK, MG), (222.9, 228.0, DK, WEST, LOOK, AKG), (222.9, 248.0, DK, WEST, LOOK, HK)]),
+    'U motor pool': ('N', False, [(185.91, 212.45, 0.0, NORTH, WORK, AK), (191.0, 210.6, 0.0, SOUTH, TALK1, AK), (191.0, 208.8, 0.0, NORTH, TALK2, AKG)]),
+    'U deck west': ('T', True, [(219.3, 232.8, DK, WEST, LOOK, AKG), (220.0, 216.8, DK, WEST, LOOK, MG), (222.9, 228.0, DK, WEST, LOOK, AKG), (222.9, 248.0, DK, WEST, LOOK, AK)]),
     'U deck east': ('T', True, [(230.3, 222.0, DK, EAST, LOOK, AKG), (230.3, 238.0, DK, EAST, LOOK, MG)]),
-    'U spur': ('T', True, [(240.0, 254.8, DK, SOUTH, LOOK, AKG), (250.0, 254.8, DK, EAST, TALK1, HK), (251.8, 254.8, DK, WEST, TALK2, MG)]),   # (ss-life 11-15 L8: one looks down on the cage, two talk on the catwalk)
+    'U spur': ('T', True, [(240.0, 254.8, DK, SOUTH, LOOK, AKG), (250.0, 254.8, DK, EAST, TALK1, AK), (251.8, 254.8, DK, WEST, TALK2, MG)]),   # (ss-life 11-15 L8: one looks down on the cage, two talk on the catwalk)
     'U gate post': ('T', True, [(260.4, 222.6, 0.0, WEST, LOOK, MG), (263.5, 212.0, 0.0, WEST, 'stand_inspect_weapon_rifle', AKG), (263.5, 232.8, 0.0, None, LOOK, AKG)]),   # (ss-life 11-15 L10: the MG man watches the road, one checks his rifle; life_2 ssface: 1265 faced WEST into an obstacle 2 m off -> facing None = the builder's look_node)
-    'U cage': ('N', True, [(242.8, 235.8, 0.0, round(math.radians(133.0), 6), LOOK, AK), (242.8, 238.6, 0.0, SOUTH, TALK2, HK)]),   # (S11-C owner 11-15 'two soldiers both looking at the wall': they stood 9.5 m apart, both west at the Bulwark wall 11 m off, backs to the gate they guard; L6: one watches the portal mouth by the gate, his mate talks at his shoulder)
+    'U cage': ('N', True, [(242.8, 235.8, 0.0, round(math.radians(133.0), 6), LOOK, AK), (242.8, 238.6, 0.0, SOUTH, TALK2, AK)]),   # (S11-C owner 11-15 'two soldiers both looking at the wall': they stood 9.5 m apart, both west at the Bulwark wall 11 m off, backs to the gate they guard; L6: one watches the portal mouth by the gate, his mate talks at his shoulder)
     # the two pairs the witness clocks and the talk lines read keep the old keys
     'U room 3': ('N', False, [(224.3, 245.0, 0.0, EAST, TALK1, AK), (225.9, 245.0, 0.0, WEST, TALK2, T64)]),
     'U mess': ('N', False, [(224.2, 234.4, 0.0, EAST, TALK1, AK), (224.2, 238.2, 0.0, face(1.0, 1.4), TALK1, HK), (226.1, 234.4, 0.0, WEST, TALK2, MAC), (225.2, 239.6, 0.0, face(-1.0, -1.4), TALK2, AK)]),   # (ss-life 11-15 L3: two conversations across the tables; the other two used to talk to nobody 5 m away)
@@ -545,7 +546,7 @@ POSTS = {
     'U comms': ('N', False, [(224.3, 198.1, U0, SOUTH, 'hack_computer', ['MAKAROV']), (229.2, 203.8, U0, SOUTH, LOOK, HK)]),
     'U passage': ('N', False, [(227.0, 197.5, 0.0, WEST, LOOK, AK)]),
 }
-PATROLS = [('U south walk', (205.0, 202.0), 0.0, 9000.0, 'AK|HK'), ('U yard walk', (205.0, 246.0), 0.0, 9000.0, 'AK|SG'), ('U silo walk', (260.0, 245.0), 0.0, 9000.0, 'AK|AK'), ('U deck walk', (226.7, 205.0), DK, 8000.0, 'AK|AK')]
+PATROLS = [('U south walk', (205.0, 202.0), 0.0, 9000.0, 'AK|AK'), ('U yard walk', (205.0, 246.0), 0.0, 9000.0, 'AK|AKG'), ('U silo walk', (260.0, 245.0), 0.0, 9000.0, 'AK|AK'), ('U deck walk', (226.7, 205.0), DK, 8000.0, 'AK|AK')]
 ROOM_KEYS = ('U room 3', 'U mess', 'U room 2', 'U barracks', 'U nco', 'U ready', 'U comms', 'U passage')
 BUTTONS = ((X0 - 0.06, 241.0, 1.3, face(-1, 0)), (X0 - 0.06, 209.0, 1.3, face(-1, 0)), (X1 + 0.06, 214.0, 1.3, face(1, 0)), (X1 + 0.06, 247.0, 1.3, face(1, 0)), (172.06, 212.0, 1.3, face(1, 0)))
 HEAR_ROOM, HEAR_OPEN = 0.2, 0.3                            # (owner 64: rifle ~100 m -> 30 m in the open, 20 m through a wall; a silenced hit's 10 m noise stops at 3 m / 2 m)
@@ -585,7 +586,7 @@ def garrison(g):
         g['SQUAD_IDS'][key] = (sid, hids)
         g['ENEMY_COUNT'][0] += len(hids)
     for key, (x, y), z, r, ws in PATROLS:
-        w = [dict(AK=AK, HK=HK, SG=SG)[s_] for s_ in ws.split('|')]
+        w = [dict(AK=AK, AKG=AKG, HK=HK, SG=SG)[s_] for s_ in ws.split('|')]
         squad(key, 6, (x * 4096.0, y * 4096.0), r, w, types['N'], skins, zlo=(F + z - 0.6) * 4096.0, zhi=(F + z + 0.6) * 4096.0, alarm=False, patrol=1.0, calm_var=ua, spacing=5000.0)
     print('garrison: %d posted men, %d far from a node' % (sum(len(v[2]) for v in POSTS.values()), far))
 
@@ -594,7 +595,7 @@ LOOT = (('MP5SD', 'WEAPON_ID_MP5SD', 226.5, 203.1, 0.82), ('medipack 1', 'WEAPON
 
 
 def loot(g):
-    """a risky spot pays: the armoury's silenced gun, medipacks"""
+    """a risky spot pays: the armoury's MP5 (loud on every base: WEAPON_ID_MP5SD is the MP5A3), medipacks"""
     m, T, nid, PICK = g['m'], g['T'], g['nid'], g['PICK']
     for nm, wid, x, y, z in LOOT:
         r = (1.570796, 0.0, 0.0) if 'MEDIPACK' in wid else (3.141605, 1.449968, 0.6)
@@ -646,7 +647,9 @@ def alert(g):
     A2 = nid()
     m.add_child(LOGIC, T(A2, 'AlarmControl', 'SS hall alarm', 220.0 * 4096.0, 226.0 * 4096.0, F * 4096.0, 0.0, 0.0, 0.0, '', '', 1.0, 0.5, 0.5, 1.0,
                          0.0, 5, 4, '', 'explo_02_m', '1', 4.0, 'tba_hackcomp', rule, rule))
-    H = alarmai.Hunt(m, nid, g['GRAPHS'], g['GEDGES'], U, A2, LOGIC, pfx='SU', cell_m=24.0, reach_m=150.0, distress_m=28.0, backup_m=45.0, phase_s=10.0, run_m=70.0)
+    from qast import lit
+    r13 = g.get('ALARM_R13', False)                        # (owner 12-09 r13 #7: distress 28 -> 35 m, max 8 squads per zone, deck west + road post answer too, noise clock)
+    H = alarmai.Hunt(m, nid, g['GRAPHS'], g['GEDGES'], U, A2, LOGIC, pfx='SU', cell_m=24.0, reach_m=150.0, distress_m=35.0 if r13 else 28.0, backup_m=45.0, phase_s=10.0, run_m=70.0)
     for x, y, z, gam in BUTTONS:
         H.add_switch((x * 4096.0, y * 4096.0, (F + z) * 4096.0), gam, on='262_01_1', pressed='262_02_1', name='hall alarm button', graph=6)
     for x, y, z, gam in (BUTTONS[0], BUTTONS[3]):          # (judge A5 11-14: the base alert raised no siren - the originals' siren speaker, L12 3079 / spkit.siren: SoundGenerator + an
@@ -659,8 +662,19 @@ def alert(g):
     SQ = g['SQUAD_IDS']
     keep = {sid for k, (sid, h) in SQ.items() if k.startswith('U ') and h and k not in ('U machine room', 'U tunnel post', 'U tunnel rockets', 'U scientists')}
     excl = [sid for sid in m.find('AISquad') if sid not in keep]
-    hold = [SQ[k][0] for k, v in POSTS.items() if v[1]]
-    H.build(exclude=excl, only_alarmed=False, open_vars=[U], cry_alarm=False, hold=hold, loud_alarm=True, fight_gate=g.get('COVERAI', False))   # (N8 ss-life 11-15)
+    hold = [SQ[k][0] for k, v in POSTS.items() if v[1] and not (r13 and k in ('U deck west', 'U road post'))]
+    nl = None
+    if r13:                                                # (latch + recent; a SequenceCommand raises U: its rule has 26 task refs and is rewritten later (review r13))
+        nl = (nid(), nid())
+        m.add_child(LOGIC, T(nl[0], 'EditVariable', 'SU noise heard, radio it in', 0.0, 0.0, 0.0, 0, 'EditVariable_%d.nValue > 0 && EditVariable_%d.nValue == 0' % (nl[0], U),
+                             'EditVariable_%d.nValue > 0 && EditVariable_%d.nValue == 1' % (nl[0], U)))
+        m.add_child(LOGIC, T(nl[1], 'EditVariable', 'SU noise heard recently', 0.0, 0.0, 0.0, 0, 'EditVariable_%d.nValue < 0' % nl[1], ''))
+        _sc = nid()
+        m.add_child(LOGIC, T(nid(), 'Container', 'SU noise radio-in', False, children=[
+            T(_sc, 'SequenceCommand', '', 'EditVariable_%d.nValue == 0 && EditVariable_%d.nValue > 10 * GAME_FREQUENCY && EditVariable_%d.nValue < 0' % (U, nl[0], nl[1]),
+              'EditVariable_%d.nValue = 1' % U, 'TRUE', 'SequenceCommand_SetCommand(%d)' % _sc)]))
+    H.build(exclude=excl, only_alarmed=False, open_vars=[U], cry_alarm=False, hold=hold, loud_alarm=True, fight_gate=g.get('COVERAI', False), dead_hold=g.get('DEADHOLD', False), noise_m=g.get('NOISE_M'),
+            max_per_zone=10 if r13 else None, noise_latch=nl)   # (N8 ss-life 11-15; N15 11-17; owner 12-09 #2 noise_m)
     D = g['DBG'] if 'DBG' in g else ''
     if 'g2surf' in D:                                      # (test: a blast by a surface squad at 25 s, far from Jones: their own alarm)
         h = SQ['S generator A yard'][1][0]

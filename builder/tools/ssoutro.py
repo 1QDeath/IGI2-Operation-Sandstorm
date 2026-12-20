@@ -692,6 +692,10 @@ def _dune_mesh(G):
     Z = Z + 1.6 * np.exp(-((X - 492.0) / 14.0) ** 2 - ((Y - 188.0) / 6.0) ** 2)   # (a low dune in the lower left of 'pull')
     Z = Z - 1.2 * (1.0 - smooth(392.0, 406.0, X))           # the west edge goes under the fine terrain
     rim = np.minimum.reduce([smooth(96.0, 110.0, Y), smooth(330.0, 316.0, Y), smooth(680.0, 666.0, X)])
+    if os.environ.get('SS_DUNE_RIM') == '1':
+        # (ss-look 11-17: the grid's last row is y 327, where smooth(330, 316) still leaves 0.12 of the dune: x 497-525 stood 0.05-0.12 m over
+        # the ground (a lit edge). That row now goes 1 m under the terrain like the other three borders; the rows south of it are unchanged)
+        rim[:, -1] = 0.0
     Z = Z * rim + (base - 1.0) * (1 - rim)
     Zx, Zy = np.gradient(Z, 7.0, 7.0)
     N_ = np.dstack([-Zx, -Zy, np.ones_like(Z)]); N_ /= np.linalg.norm(N_, axis=2, keepdims=True)
